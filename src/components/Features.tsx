@@ -27,7 +27,7 @@ const features: Feature[] = [
   { icon: Shapes, title: "DXF Hatch & Road Markings", description: "Convert AutoCAD hatches, filled road arrows, symbols and line markings into Trimble TSC5-compatible polylines and linework.", to: "/tools/dxf-hatch-converter" },
   { icon: Database, title: "Leica DBX → DXF", description: "Open a DBX job, review stored points and codes, and choose NZVD2016 or Auckland 1946 heights for supported NZ jobs.", to: "/tools/dbx-to-dxf" },
   { icon: FileText, title: "Trimble JXL → DXF", description: "Convert calculated JobXML grid points to DXF with point labels, feature-code layers and classification filters.", to: "/tools/jxl-to-dxf" },
-  { icon: Mountain, title: "Contours to 3D Terrain", description: "Build a terrain surface from reviewed DXF contours, inspect it in 3D and export LandXML or a CAD TIN.", to: "/tools/contours-to-terrain" },
+  { icon: Mountain, title: "3D Terrain", description: "Build a TIN from selected DXF contours or 3D design strings. Preview the surface and export LandXML or 3D DXF.", to: "/tools/contours-to-terrain" },
   { icon: ClipboardList, title: "As-built vs Design", description: "Check every measured point against a design TIN, apply tolerances and export PDF, Excel or CSV reports.", to: "/tools/as-built-check" },
   { icon: Sigma, title: "Network Adjustment (3D)", description: "Adjust a total-station traverse from a Leica or Trimble raw file with heights, closure checks and CSV export.", to: "/tools/network-adjustment" },
   { icon: Ruler, title: "Levelling Adjustment", description: "Calculate differential levelling from backsights and foresights. Distribute closure by setup count or route distance and export the adjusted levels.", to: "/tools/levelling" },

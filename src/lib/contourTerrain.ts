@@ -8,16 +8,19 @@ import type { LandXmlDocument } from "./landxml";
 export type XY = [number, number];
 export type TerrainVertex = [number, number, number];
 export type TerrainUnits = "meter" | "millimeter" | "foot" | "USSurveyFoot";
+export type TerrainSource = "contours" | "design-strings";
 export type ContourPath = {
   id: string;
   layer: string;
   vertices: XY[];
   closed: boolean;
   elevation: number | null;
+  vertexElevations?: number[];
   enabled: boolean;
 };
 export type TerrainInput = {
   fileName: string;
+  source?: TerrainSource;
   paths: ContourPath[];
   warnings: string[];
   units: TerrainUnits | "";
@@ -37,6 +40,7 @@ export type TerrainMesh = {
   minZ: number;
   maxZ: number;
   contourCount: number;
+  source?: TerrainSource;
   warnings: string[];
 };
 export const maximumTerrainVertices = 30_000;
@@ -44,14 +48,18 @@ const maxFileBytes = 50 * 1024 * 1024;
 const cross = (a: number[], b: number[], c: number[]) =>
   (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
-export async function readContourFile(file: File): Promise<TerrainInput> {
+export async function readContourFile(
+  file: File,
+  sourceType: TerrainSource = "contours",
+): Promise<TerrainInput> {
+  const designStrings = sourceType === "design-strings";
   if (!file.name.toLowerCase().endsWith(".dxf"))
     throw new Error(
-      "This version reads ASCII DXF contours. Export your DWG as ASCII DXF first; PDF reconstruction is planned separately.",
+      "Choose an ASCII DXF drawing. Export DWG files as ASCII DXF before importing.",
     );
   if (file.size > maxFileBytes)
     throw new Error(
-      "Choose a DXF smaller than 50 MB, or export only the contour layers.",
+      "Choose a DXF smaller than 50 MB, or export only the layers you need.",
     );
   const text = await file.text();
   const geometry = await parseSurveyGeometryFile({
@@ -64,20 +72,30 @@ export async function readContourFile(file: File): Promise<TerrainInput> {
     layer: string,
     source: { easting: number; northing: number; elevation: number }[],
     closed: boolean,
+    hasElevation?: boolean,
   ) {
     const vertices: XY[] = [];
+    const vertexElevations: number[] | undefined = designStrings && hasElevation ? [] : undefined;
     for (const point of source) {
       const last = vertices.at(-1);
-      if (!last || point.easting !== last[0] || point.northing !== last[1])
+      if (
+        !last || point.easting !== last[0] || point.northing !== last[1] ||
+        (vertexElevations && point.elevation !== vertexElevations.at(-1))
+      ) {
         vertices.push([point.easting, point.northing]);
+        vertexElevations?.push(point.elevation);
+      }
     }
     if (
       closed &&
       vertices.length > 1 &&
       vertices[0][0] === vertices.at(-1)![0] &&
-      vertices[0][1] === vertices.at(-1)![1]
-    )
+      vertices[0][1] === vertices.at(-1)![1] &&
+      (!vertexElevations || vertexElevations[0] === vertexElevations.at(-1))
+    ) {
       vertices.pop();
+      vertexElevations?.pop();
+    }
     if (vertices.length < (closed ? 3 : 2)) return;
     const z = source[0].elevation;
     const constant = source.every((p) => Math.abs(p.elevation - z) < 1e-7);
@@ -87,17 +105,22 @@ export async function readContourFile(file: File): Promise<TerrainInput> {
       layer: layer || "0",
       vertices,
       closed,
-      elevation: constant && z !== 0 ? z : null,
-      enabled: true,
+      elevation: !designStrings && constant && z !== 0 ? z : null,
+      ...(vertexElevations ? { vertexElevations } : {}),
+      enabled: !designStrings,
     });
   }
-  geometry.lines.forEach((p) => add(p.id, p.code, p.vertices, false));
+  geometry.lines.forEach((p) =>
+    add(p.id, p.code, p.vertices, false, p.hasElevation),
+  );
   geometry.polygons.forEach((p) =>
-    p.rings.forEach((ring, i) => add(`${p.id}-${i}`, p.code, ring, true)),
+    p.rings.forEach((ring, i) =>
+      add(`${p.id}-${i}`, p.code, ring, true, p.hasElevation),
+    ),
   );
   if (!paths.length)
     throw new Error(
-      "No straight model-space contour polylines or lines were found. Convert curves to straight polylines before export.",
+      "No straight model-space polylines or lines were found. Convert curves to straight polylines before export.",
     );
   const rawUnits = text.match(/\$INSUNITS\s*\r?\n\s*70\s*\r?\n\s*(\d+)/)?.[1];
   const unitMap: Record<string, TerrainUnits> = {
@@ -107,13 +130,18 @@ export async function readContourFile(file: File): Promise<TerrainInput> {
     "21": "USSurveyFoot",
   };
   const warnings = [...geometry.warnings];
-  const missing = paths.filter((p) => p.elevation === null).length;
-  if (missing)
+  const missing = paths.filter((p) =>
+    designStrings ? !p.vertexElevations : p.elevation === null,
+  ).length;
+  if (designStrings && missing === paths.length)
+    warnings.push("No design strings with usable levels were found in this drawing.");
+  else if (!designStrings && missing)
     warnings.push(
       `${missing} path(s) have zero, missing or varying CAD heights. Assign their contour heights or exclude them before generating.`,
     );
   return {
     fileName: file.name,
+    source: sourceType,
     paths,
     warnings,
     units: unitMap[rawUnits ?? ""] ?? "",
@@ -127,6 +155,8 @@ export function assertTerrainInput(
   if (
     !data ||
     typeof data.fileName !== "string" ||
+    (data.source !== undefined &&
+      data.source !== "contours" && data.source !== "design-strings") ||
     !Array.isArray(data.paths) ||
     data.paths.length > 100_000 ||
     !Array.isArray(data.warnings) ||
@@ -137,6 +167,7 @@ export function assertTerrainInput(
   const ids = new Set<string>();
   for (const p of data.paths) {
     if (
+      !p ||
       typeof p.id !== "string" ||
       ids.has(p.id) ||
       typeof p.layer !== "string" ||
@@ -144,7 +175,12 @@ export function assertTerrainInput(
       typeof p.enabled !== "boolean" ||
       (p.elevation !== null && !Number.isFinite(p.elevation)) ||
       !Array.isArray(p.vertices) ||
-      p.vertices.length < (p.closed ? 3 : 2)
+      p.vertices.length < (p.closed ? 3 : 2) ||
+      (p.vertexElevations !== undefined &&
+        (data.source !== "design-strings" ||
+          !Array.isArray(p.vertexElevations) ||
+          p.vertexElevations.length !== p.vertices.length ||
+          !p.vertexElevations.every(Number.isFinite)))
     )
       throw new Error("Invalid saved contour.");
     ids.add(p.id);
@@ -180,8 +216,14 @@ export function assertTerrainSettings(
 }
 
 type Edge = [number, number];
-function validateEdges(points: XY[], edges: Edge[]) {
-  // Spatial buckets avoid comparing every pair of segments on large contour sets.
+const elevationTolerance = 1e-6;
+
+function inspectNearbyEdges(
+  points: XY[],
+  edges: Edge[],
+  inspect: (edge: number, other: number) => void,
+) {
+  // Spatial buckets avoid comparing every pair of segments on large drawings.
   const dimension = Math.max(
     8,
     Math.min(160, Math.ceil(Math.sqrt(edges.length))),
@@ -206,30 +248,122 @@ function validateEdges(points: XY[], edges: Edge[]) {
           seen.add(j);
           if (++checks > 4_000_000)
             throw new Error(
-              "Contour geometry is too complex to validate. Export a smaller area or fewer layers.",
+              "The selected linework is too complex to validate. Choose fewer layers or a smaller area.",
             );
-          const [c, d] = edges[j];
-          const shared = a === c || a === d ? a : b === c || b === d ? b : -1;
-          if (shared >= 0) {
-            const s = points[shared],
-              u = points[a === shared ? b : a],
-              v = points[c === shared ? d : c];
-            if (
-              Math.abs(cross(s, u, v)) < 1e-14 &&
-              (u[0] - s[0]) * (v[0] - s[0]) + (u[1] - s[1]) * (v[1] - s[1]) > 0
-            )
-              throw new Error(
-                "Overlapping contour segments were found. Clean or exclude duplicate/overlapping linework.",
-              );
-          } else if (intersects(p, q, points[c], points[d]))
-            throw new Error(
-              "Contours cross, self-intersect or form an unsplit junction. Correct the linework or exclude the affected paths before generating.",
-            );
+          inspect(i, j);
         }
         previous.push(i);
         buckets.set(key, previous);
       }
   }
+}
+
+function validateEdges(points: XY[], edges: Edge[]) {
+  inspectNearbyEdges(points, edges, (i, j) => {
+    const [a, b] = edges[i], [c, d] = edges[j];
+    const shared = a === c || a === d ? a : b === c || b === d ? b : -1;
+    if (shared >= 0) {
+      const s = points[shared],
+        u = points[a === shared ? b : a],
+        v = points[c === shared ? d : c];
+      if (
+        Math.abs(cross(s, u, v)) < 1e-14 &&
+        (u[0] - s[0]) * (v[0] - s[0]) + (u[1] - s[1]) * (v[1] - s[1]) > 0
+      )
+        throw new Error(
+          "Overlapping contour segments were found. Clean or exclude duplicate/overlapping linework.",
+        );
+    } else if (intersects(points[a], points[b], points[c], points[d]))
+      throw new Error(
+        "Contours cross, self-intersect or form an unsplit junction. Correct the linework or exclude the affected paths before generating.",
+      );
+  });
+}
+
+function conflictingDesignLevels(first: string, second: string) {
+  const subject = first === second
+    ? `Design string ${first} has`
+    : `Design strings ${first} and ${second} have`;
+  return new Error(
+    `${subject} different RLs at the same plan position. Review the levels or exclude the affected linework.`,
+  );
+}
+
+function splitDesignJunctions(
+  points: XY[],
+  vertices: TerrainVertex[],
+  edges: Edge[],
+  owners: string[],
+  addVertex: (point: XY, elevation: number, owner: string) => number,
+) {
+  const splits = new Map<number, { fraction: number; vertex: number }[]>();
+  function addSplit(edge: number, fraction: number, vertex: number) {
+    if (edges[edge].includes(vertex)) return;
+    const positions = splits.get(edge) ?? [];
+    positions.push({ fraction, vertex });
+    splits.set(edge, positions);
+  }
+
+  const height = (edge: number, fraction: number) => {
+    const [a, b] = edges[edge];
+    return vertices[a][2] + (vertices[b][2] - vertices[a][2]) * fraction;
+  };
+  inspectNearbyEdges(points, edges, (i, j) => {
+    const [a, b] = edges[i], [c, d] = edges[j];
+    const p = points[a], q = points[b], r = points[c], s = points[d];
+    if (!intersects(p, q, r, s)) return;
+
+    let touchesEndpoint = false;
+    for (const [endpoint, edge] of [[a, j], [b, j], [c, i], [d, i]]) {
+      const [start, end] = edges[edge].map((id) => points[id]);
+      const point = points[endpoint];
+      if (!intersects(point, point, start, end)) continue;
+      touchesEndpoint = true;
+      if (edges[edge].includes(endpoint)) continue;
+      const dx = end[0] - start[0], dy = end[1] - start[1];
+      const fraction = Math.abs(dx) >= Math.abs(dy)
+        ? (point[0] - start[0]) / dx
+        : (point[1] - start[1]) / dy;
+      if (Math.abs(height(edge, fraction) - vertices[endpoint][2]) > elevationTolerance)
+        throw conflictingDesignLevels(owners[i], owners[j]);
+      addSplit(edge, fraction, endpoint);
+    }
+    if (touchesEndpoint) return;
+
+    const u: XY = [q[0] - p[0], q[1] - p[1]];
+    const v: XY = [s[0] - r[0], s[1] - r[1]];
+    const delta: XY = [r[0] - p[0], r[1] - p[1]];
+    const origin: XY = [0, 0];
+    const denominator = cross(origin, u, v);
+    const t = cross(origin, delta, v) / denominator;
+    const w = cross(origin, delta, u) / denominator;
+    if (!(t >= 0 && t <= 1 && w >= 0 && w <= 1))
+      throw new Error(
+        `The junction between design strings ${owners[i]} and ${owners[j]} could not be resolved. Review the two paths.`,
+      );
+    const z = height(i, t);
+    if (Math.abs(z - height(j, w)) > elevationTolerance)
+      throw conflictingDesignLevels(owners[i], owners[j]);
+    const vertex = addVertex([p[0] + t * u[0], p[1] + t * u[1]], z, owners[i]);
+    addSplit(i, t, vertex);
+    addSplit(j, w, vertex);
+  });
+
+  const uniqueEdges = new Set<string>(), result: Edge[] = [];
+  edges.forEach(([start, end], i) => {
+    let previous = start;
+    const junctions = splits.get(i)?.sort((a, b) => a.fraction - b.fraction) ?? [];
+    for (const next of [...junctions.map((junction) => junction.vertex), end]) {
+      if (next === previous) continue;
+      const key = previous < next ? `${previous}:${next}` : `${next}:${previous}`;
+      if (!uniqueEdges.has(key)) {
+        uniqueEdges.add(key);
+        result.push([previous, next]);
+      }
+      previous = next;
+    }
+  });
+  return result;
 }
 
 export function buildContourTerrain(
@@ -238,15 +372,19 @@ export function buildContourTerrain(
 ): TerrainMesh {
   assertTerrainInput(input);
   assertTerrainSettings(settings);
+  const designStrings = input.source === "design-strings";
+  const pathType = designStrings ? "design strings" : "contours";
   if (!settings.units)
     throw new Error("Confirm the source drawing units first.");
   const paths = input.paths.filter(
     (p) => p.enabled && p.id !== settings.boundaryId,
   );
-  if (!paths.length) throw new Error("Select at least one contour path.");
-  if (paths.some((p) => p.elevation === null))
+  if (!paths.length) throw new Error(`Select at least one of the ${pathType}.`);
+  if (paths.some((p) => designStrings ? !p.vertexElevations : p.elevation === null))
     throw new Error(
-      "Assign a height to every selected contour, or exclude the unassigned paths.",
+      designStrings
+        ? "Select design strings with levels at each vertex."
+        : "Assign a height to every selected contour, or exclude the unassigned paths.",
     );
   let minX = Infinity,
     minY = Infinity,
@@ -262,21 +400,25 @@ export function buildContourTerrain(
   );
   const span = Math.max(maxX - minX, maxY - minY);
   if (!Number.isFinite(span) || span <= 0)
-    throw new Error("The selected contours have no usable plan extent.");
+    throw new Error(`The selected ${pathType} have no usable plan extent.`);
   const points: XY[] = [],
     vertices: TerrainVertex[] = [],
     edges: Edge[] = [],
+    edgeOwners: string[] = [],
+    vertexOwners: string[] = [],
     index = new Map<string, number>(),
     edgeKeys = new Set<string>();
-  function vertex(x: number, y: number, z: number) {
+  function vertex(x: number, y: number, z: number, owner: string) {
     const p: XY = [(x - minX) / span, (y - minY) / span],
       key = `${Math.round(p[0] * 1e10)}:${Math.round(p[1] * 1e10)}`;
     const old = index.get(key);
     if (old !== undefined) {
-      if (Math.abs(vertices[old][2] - z) > 1e-6)
+      if (Math.abs(vertices[old][2] - z) > elevationTolerance) {
+        if (designStrings) throw conflictingDesignLevels(vertexOwners[old], owner);
         throw new Error(
           "Different contour elevations occupy the same plan position. Check their assigned heights and geometry.",
         );
+      }
       return old;
     }
     if (points.length >= maximumTerrainVertices)
@@ -286,15 +428,18 @@ export function buildContourTerrain(
     index.set(key, points.length);
     points.push(p);
     vertices.push([x, y, z]);
+    vertexOwners.push(owner);
     return points.length - 1;
   }
   for (const path of paths) {
-    const z = path.elevation!,
-      n = path.vertices.length,
+    const n = path.vertices.length,
       segmentCount = path.closed ? n : n - 1;
     for (let j = 0; j < segmentCount; j++) {
-      const a = path.vertices[j],
-        b = path.vertices[(j + 1) % n],
+      const end = (j + 1) % n,
+        a = path.vertices[j],
+        b = path.vertices[end],
+        startZ = path.vertexElevations?.[j] ?? path.elevation!,
+        endZ = path.vertexElevations?.[end] ?? path.elevation!,
         distance = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const steps =
         settings.spacing > 0
@@ -304,18 +449,23 @@ export function buildContourTerrain(
         throw new Error(
           "Supplementary spacing is too small for this drawing. Increase it or use 0 to keep the original vertices.",
         );
-      let previous = vertex(a[0], a[1], z);
+      let previous = vertex(a[0], a[1], startZ, path.id);
       for (let k = 1; k <= steps; k++) {
-        const next = vertex(
-          a[0] + ((b[0] - a[0]) * k) / steps,
-          a[1] + ((b[1] - a[1]) * k) / steps,
-          z,
-        );
+        const fraction = k / steps;
+        const next = k === steps
+          ? vertex(b[0], b[1], endZ, path.id)
+          : vertex(
+            a[0] + (b[0] - a[0]) * fraction,
+            a[1] + (b[1] - a[1]) * fraction,
+            startZ + (endZ - startZ) * fraction,
+            path.id,
+          );
         if (next !== previous) {
           const key =
             previous < next ? `${previous}:${next}` : `${next}:${previous}`;
           if (!edgeKeys.has(key)) {
             edges.push([previous, next]);
+            edgeOwners.push(path.id);
             edgeKeys.add(key);
           }
         }
@@ -325,10 +475,17 @@ export function buildContourTerrain(
   }
   if (points.length < 3)
     throw new Error(
-      "At least three non-collinear contour vertices are needed.",
+      `At least three non-collinear vertices from the ${pathType} are needed.`,
     );
-  validateEdges(points, edges);
-  const raw = cdt2d(points, edges, {
+  let constraints = edges;
+  if (designStrings) {
+    constraints = splitDesignJunctions(points, vertices, edges, edgeOwners, (p, z, owner) =>
+      vertex(minX + p[0] * span, minY + p[1] * span, z, owner),
+    );
+  } else {
+    validateEdges(points, edges);
+  }
+  const raw = cdt2d(points, constraints, {
     delaunay: true,
     interior: true,
     exterior: true,
@@ -348,18 +505,20 @@ export function buildContourTerrain(
     );
   if (!faces.length)
     throw new Error(
-      "No surface could be formed. The vertices may be collinear; add contours covering an area.",
+      `No surface could be formed. The vertices may be collinear. Select ${pathType} covering an area.`,
     );
   const warnings = [
-    "This surface interpolates between reviewed contours; features and detail absent from the source cannot be recovered.",
+    designStrings
+      ? "This surface interpolates between selected design strings. Include strings for grade breaks you want the surface to represent."
+      : "This surface interpolates between reviewed contours. Features and detail absent from the source cannot be recovered.",
   ];
-  if (new Set(paths.map((p) => p.elevation)).size === 1)
+  if (vertices.every((p) => p[2] === vertices[0][2]))
     warnings.push(
-      "All selected contours share one elevation: the generated surface is flat.",
+      `All selected ${pathType} share one elevation. The surface is flat.`,
     );
   if (!settings.boundaryId)
     warnings.push(
-      "The surface uses the convex hull of the selected contours. Choose a closed boundary to trim bridges across gaps or concave edges.",
+      `The surface uses the convex hull of the selected ${pathType}. Choose a closed boundary to trim triangles across gaps or concave edges.`,
     );
   if (settings.boundaryId) {
     const boundary = input.paths.find((p) => p.id === settings.boundaryId);
@@ -450,7 +609,7 @@ export function buildContourTerrain(
       }
     }
     if (!clippedFaces.length)
-      throw new Error("The boundary does not overlap the contour coverage.");
+      throw new Error(`The boundary does not overlap the selected ${pathType}.`);
     if (clippedVertices.length > maximumTerrainVertices * 3)
       throw new Error(
         "Boundary clipping produced too many vertices. Simplify the boundary or reduce the area.",
@@ -459,7 +618,7 @@ export function buildContourTerrain(
     for (const v of clippedVertices) vertices.push(v);
     faces = clippedFaces;
     warnings.push(
-      "The boundary clips existing coverage only; it does not extrapolate terrain outside the contour hull.",
+      "The boundary clips the surface within the coverage of the selected linework.",
     );
   }
   const used = new Set(faces.flat()),
@@ -489,6 +648,7 @@ export function buildContourTerrain(
     minZ,
     maxZ,
     contourCount: paths.length,
+    source: input.source,
     warnings,
   };
 }
@@ -520,7 +680,7 @@ export function terrainDocument(
   return {
     fileName: `${settings.name || "terrain"}.xml`,
     version: "1.2",
-    projectName: settings.name || "Contour terrain",
+    projectName: settings.name || "Terrain surface",
     applicationName: "SurveyTool.io",
     units: settings.units,
     coordinateSystem: crs
@@ -528,7 +688,7 @@ export function terrainDocument(
       : undefined,
     surfaces: [
       {
-        name: settings.name || "Contour terrain",
+        name: settings.name || "Terrain surface",
         points,
         faces: mesh.faces.map(
           (f) => f.map((i) => String(i + 1)) as [string, string, string],
@@ -550,8 +710,9 @@ export function terrainDocument(
 export function terrainLandXml(mesh: TerrainMesh, s: TerrainSettings) {
   const doc = terrainDocument(mesh, s),
     imperial = s.units === "foot" || s.units === "USSurveyFoot",
-    epsg = doc.coordinateSystem?.epsgCode;
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2" date="${new Date().toISOString().slice(0, 10)}">\n<Project name="${xml(doc.projectName)}"/>\n<Units><${imperial ? "Imperial" : "Metric"} linearUnit="${s.units}"/></Units>\n${s.crs ? `<CoordinateSystem name="${xml(s.crs)}"${epsg ? ` epsgCode="${epsg}"` : ""}/>` : ""}\n<Surfaces><Surface name="${xml(doc.projectName)}" desc="${xml(`Interpolated from reviewed contours. Vertical datum: ${s.verticalDatum || "Not specified"}.`)}"><Definition surfType="TIN"><Pnts>\n${mesh.vertices.map((v, i) => `<P id="${i + 1}">${v[1]} ${v[0]} ${v[2]}</P>`).join("\n")}\n</Pnts><Faces>\n${mesh.faces.map((f) => `<F>${f.map((i) => i + 1).join(" ")}</F>`).join("\n")}\n</Faces></Definition></Surface></Surfaces></LandXML>\n`;
+    epsg = doc.coordinateSystem?.epsgCode,
+    source = mesh.source === "design-strings" ? "selected 3D design strings" : "reviewed contours";
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2" date="${new Date().toISOString().slice(0, 10)}">\n<Project name="${xml(doc.projectName)}"/>\n<Units><${imperial ? "Imperial" : "Metric"} linearUnit="${s.units}"/></Units>\n${s.crs ? `<CoordinateSystem name="${xml(s.crs)}"${epsg ? ` epsgCode="${epsg}"` : ""}/>` : ""}\n<Surfaces><Surface name="${xml(doc.projectName)}" desc="${xml(`Interpolated from ${source}. Vertical datum: ${s.verticalDatum || "Not specified"}.`)}"><Definition surfType="TIN"><Pnts>\n${mesh.vertices.map((v, i) => `<P id="${i + 1}">${v[1]} ${v[0]} ${v[2]}</P>`).join("\n")}\n</Pnts><Faces>\n${mesh.faces.map((f) => `<F>${f.map((i) => i + 1).join(" ")}</F>`).join("\n")}\n</Faces></Definition></Surface></Surfaces></LandXML>\n`;
 }
 
 export function terrainDxf(mesh: TerrainMesh) {
@@ -561,7 +722,7 @@ export function terrainDxf(mesh: TerrainMesh) {
     };
   add(
     999,
-    "SurveyTool.io contour-derived TIN. Coordinates and elevations retain source units.",
+    "SurveyTool.io TIN surface. Coordinates and elevations retain source units.",
   );
   add(0, "SECTION");
   add(2, "HEADER");
