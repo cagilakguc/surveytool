@@ -13,12 +13,14 @@ export type SurveyLineFeature = {
   id: string
   code: string
   vertices: SurveyVertex[]
+  hasElevation?: boolean
 }
 
 export type SurveyPolygonFeature = {
   id: string
   code: string
   rings: SurveyVertex[][]
+  hasElevation?: boolean
 }
 
 export type SurveyGeometryLayer = {
@@ -212,6 +214,7 @@ function parseDxfGeometry(text: string, fileName: string): SurveyGeometryLayer {
     closed: boolean,
     id: string,
     code: string,
+    hasElevation = vertices.some((vertex) => vertex.elevation !== 0),
   ) {
     if (vertices.length < (closed ? 3 : 2) || !vertices.every(finiteVertex)) {
       recordSkipped(invalid, closed ? "closed polyline" : "line/polyline")
@@ -225,9 +228,9 @@ function parseDxfGeometry(text: string, fileName: string): SurveyGeometryLayer {
     vertexCount += path.length
 
     if (closed) {
-      polygons.push({ id, code, rings: [path] })
+      polygons.push({ id, code, rings: [path], hasElevation })
     } else {
-      lines.push({ id, code, vertices })
+      lines.push({ id, code, vertices, hasElevation })
     }
   }
 
@@ -324,6 +327,7 @@ function parseDxfGeometry(text: string, fileName: string): SurveyGeometryLayer {
         closed,
         featureId(entity, closed ? "POLYGON" : "POLYLINE", lines.length + polygons.length + 1),
         layer,
+        is3d ? vertexEntities.every((vertex) => entityValue(vertex, 30) !== undefined) : undefined,
       )
       continue
     }

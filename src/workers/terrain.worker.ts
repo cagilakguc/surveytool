@@ -1,8 +1,8 @@
 import { readContourFile, buildContourTerrain } from "../lib/contourTerrain";
-import type { TerrainInput, TerrainSettings } from "../lib/contourTerrain";
+import type { TerrainInput, TerrainSettings, TerrainSource } from "../lib/contourTerrain";
 self.onmessage = async (
   event: MessageEvent<
-    | { type: "parse"; file: File }
+    | { type: "parse"; file: File; source: TerrainSource }
     | { type: "build"; input: TerrainInput; settings: TerrainSettings }
   >,
 ) => {
@@ -10,7 +10,7 @@ self.onmessage = async (
     const task = event.data;
     const value =
       task.type === "parse"
-        ? await readContourFile(task.file)
+        ? await readContourFile(task.file, task.source)
         : buildContourTerrain(task.input, task.settings);
     self.postMessage({ ok: true, value });
   } catch (error) {

@@ -2,10 +2,12 @@ import type { ContourPath } from "../lib/contourTerrain";
 export default function ContourPlan({
   paths,
   boundaryId,
+  designStrings,
   onSelect,
 }: {
   paths: ContourPath[];
   boundaryId: string;
+  designStrings: boolean;
   onSelect: (id: string) => void;
 }) {
   let minX = Infinity,
@@ -29,7 +31,7 @@ export default function ContourPlan({
         viewBox="0 0 1000 600"
         className="max-h-[320px] w-full"
         role="img"
-        aria-label="Contour plan overview; choose a contour to find it in the elevation review"
+        aria-label="Plan overview. Choose a path to find it in the table."
       >
         {paths.slice(0, 2500).map((p) => (
           <path
@@ -48,7 +50,7 @@ export default function ContourPlan({
                 ? "#fbbf24"
                 : !p.enabled
                   ? "#334155"
-                  : p.elevation === null
+                  : (designStrings ? !p.vertexElevations : p.elevation === null)
                     ? "#fb7185"
                     : "#22d3ee"
             }
@@ -59,7 +61,9 @@ export default function ContourPlan({
           >
             <title>
               {p.layer} · {p.id} ·{" "}
-              {p.elevation === null ? "Height required" : p.elevation}
+              {designStrings
+                ? p.vertexElevations ? "Source RLs" : "No usable levels"
+                : p.elevation === null ? "Height required" : p.elevation}
             </title>
           </path>
         ))}
@@ -68,8 +72,10 @@ export default function ContourPlan({
         </text>
       </svg>
       <p className="text-xs text-slate-400">
-        Cyan: assigned height · pink: review height · amber: clipping boundary.
-        Click a line to find it in the table.
+        {designStrings
+          ? "Cyan shows selected strings. Amber shows the clipping boundary."
+          : "Cyan shows assigned heights. Pink marks missing heights. Amber shows the clipping boundary."}
+        {" "}Click a line to find it in the table.
         {paths.length > 2500
           ? " Overview shows the first 2,500 paths; all selected paths are processed."
           : ""}
