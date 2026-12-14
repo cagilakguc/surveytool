@@ -7,10 +7,21 @@ export const TRIAL_DAYS = 7
 
 export type BillingInterval = "month" | "year"
 
-export const proPrices: Record<BillingInterval, { price: string; per: string; note?: string }> = {
-  month: { price: "US$19", per: "month" },
-  year: { price: "US$190", per: "year", note: "2 months free" },
+/** Visitors in New Zealand see (and Stripe Checkout charges) NZD; everyone else sees USD. */
+function inNewZealand() {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (zone === "Pacific/Auckland" || zone === "Pacific/Chatham") return true
+  } catch { /* fall back to language */ }
+  return typeof navigator !== "undefined" && navigator.languages?.some((lang) => lang.toLowerCase().endsWith("-nz"))
 }
+
+const pricesByCurrency = {
+  usd: { month: { price: "US$19", per: "month" }, year: { price: "US$190", per: "year", note: "2 months free" } },
+  nzd: { month: { price: "NZ$32", per: "month" }, year: { price: "NZ$320", per: "year", note: "2 months free" } },
+} satisfies Record<string, Record<BillingInterval, { price: string; per: string; note?: string }>>
+
+export const proPrices: Record<BillingInterval, { price: string; per: string; note?: string }> = inNewZealand() ? pricesByCurrency.nzd : pricesByCurrency.usd
 
 /** Opens Stripe Checkout (new subscribers) or the Stripe billing portal (existing subscribers). */
 export async function openBilling(endpoint: "create-checkout" | "customer-portal", options: { interval?: BillingInterval; returnPath?: string } = {}) {

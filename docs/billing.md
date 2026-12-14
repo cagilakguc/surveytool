@@ -2,7 +2,7 @@
 
 - **Free, no account:** CSV to DXF, Auto Resection (online and offline download), Downloads, Help, local projects.
 - **Pro:** every other tool, unlimited saved projects, files up to 250 MB.
-- **Prices:** US$19/month or US$190/year. New subscribers get a 7-day free trial (card required; cancel before day 7 and nothing is charged). The trial is offered once per account.
+- **Prices:** US$19/month or US$190/year; NZ$32/month or NZ$320/year for New Zealand. NZD is a currency option on the same Stripe prices, so Checkout charges NZD automatically for NZ customers, and the site shows NZD to visitors whose device is set to New Zealand. New subscribers get a 7-day free trial (card required; cancel before day 7 and nothing is charged). The trial is offered once per account.
 
 ## How it works
 
