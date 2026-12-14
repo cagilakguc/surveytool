@@ -21,6 +21,10 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response=>{if(!response.ok)throw new Error("Navigation unavailable");return response}).catch(async () => {
       const cache=await caches.open(CACHE_NAME)
+      if (PRECACHE_PATHS.has(url.pathname) && url.pathname !== "/index.html") {
+        const page=await cache.match(url.pathname)
+        if (page) return page
+      }
       return (await cache.match("/index.html")) || (await cache.match("/offline.html")) || Response.error()
     }))
     return

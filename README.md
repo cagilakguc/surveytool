@@ -11,6 +11,7 @@ Browser-based tools for survey file conversion and civil engineering checks. Bui
 - Differential levelling adjustment from backsight and foresight readings, distributing closure by setup count or route distance. Manual entry or CSV/TXT import, with PDF/CSV results.
 - Global coordinate and point-file conversion with country-first selection and direct EPSG search; CSV, TXT, DXF, KML and GeoJSON exports.
 - Global GIS export to 3D Shapefile ZIP and GeoPackage, including separate point, line and polygon layers and searchable input/output EPSG coordinate systems.
+- Downloads page (`/downloads`) with standalone offline field tools. Auto Resection (`public/downloads/auto-resection.html`) matches measured HA/VA/SD readings to a control list to identify point names and an approximate station; it is precached by the service worker so it also opens offline after one online visit.
 - Account and project workspace, with Supabase and Stripe integration.
 
 ## Local development

@@ -32,6 +32,7 @@ export default function Footer() {
             Home
           </Link>
           <Link className="transition hover:text-white" to="/help">Help & Feedback</Link>
+          <Link className="transition hover:text-white" to="/downloads">Downloads</Link>
           <Link
             className="transition hover:text-white"
             to="/tools/csv-to-dxf"

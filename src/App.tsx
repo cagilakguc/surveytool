@@ -29,6 +29,7 @@ const Levelling = lazy(() => import("./pages/Levelling"))
 const ObservationPlan = lazy(() => import("./pages/ObservationPlan"))
 const InstallApp = lazy(() => import("./pages/InstallApp"))
 const DxfHatchConverter = lazy(() => import("./pages/DxfHatchConverter"))
+const Downloads = lazy(() => import("./pages/Downloads"))
 
 function App() {
   return (
@@ -50,6 +51,7 @@ function App() {
             <Route path="/tools/as-built-check" element={<Suspense fallback={<p className="p-12">Loading design check…</p>}><AsBuiltCheck /></Suspense>} />
             <Route path="/projects" element={<Suspense fallback={<p className="p-12">Loading projects…</p>}><LocalProjects /></Suspense>} />
             <Route path="/help" element={<Help />} />
+            <Route path="/downloads" element={<Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading downloads…</p>}><Downloads /></Suspense>} />
             <Route path="/app" element={<Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading app install guide…</p>}><InstallApp /></Suspense>} />
             <Route path="/" element={<Home />} />
             <Route path="/dashboard" element={<Dashboard />} />
