@@ -98,6 +98,7 @@ function readReply(content: unknown): AssistantReply | null {
 async function requestAiReply(model: string, token: string, messages: AssistantMessage[], page?: string) {
   const title = page ? guideTitles.get(page) : undefined
   const systemMessage = title ? `${instructions}\n\nCurrent SurveyTool page: ${title}.` : instructions
+  const reasoningEffort = process.env.AI_GATEWAY_REASONING_EFFORT?.trim()
   try {
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
@@ -105,7 +106,8 @@ async function requestAiReply(model: string, token: string, messages: AssistantM
       body: JSON.stringify({
         model,
         messages: [{ role: "system", content: systemMessage }, ...messages],
-        max_tokens: 1000,
+        max_tokens: 1800,
+        ...(reasoningEffort ? { reasoning: { effort: reasoningEffort } } : {}),
         response_format: replyFormat,
       }),
       signal: AbortSignal.timeout(20_000),
@@ -115,7 +117,15 @@ async function requestAiReply(model: string, token: string, messages: AssistantM
       return null
     }
     const result = await response.json()
-    return readReply(result?.choices?.[0]?.message?.content)
+    const choice = result?.choices?.[0]
+    const reply = readReply(choice?.message?.content)
+    if (!reply) {
+      console.warn("SurveyTool Assistant incomplete gateway reply", {
+        finishReason: typeof choice?.finish_reason === "string" ? choice.finish_reason : "unknown",
+        completionTokens: typeof result?.usage?.completion_tokens === "number" ? result.usage.completion_tokens : undefined,
+      })
+    }
+    return reply
   } catch (error) {
     console.warn("SurveyTool Assistant gateway request failed", error instanceof Error ? error.name : "UnknownError")
     return null
