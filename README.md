@@ -64,6 +64,12 @@ With `SUPABASE_URL` (or `VITE_SUPABASE_URL`) and the server-only `SUPABASE_SECRE
 
 When private delivery is not configured, the form clearly offers a public GitHub issue for review before posting. It requires a GitHub account and never includes the optional email address. Failed private submissions retain the message and never show a success acknowledgement.
 
+### Ask SurveyTool
+
+The signed-in assistant uses the public tool guides and the visitor's current tool page to answer questions and recommend links. The Vercel function sends the chat text and matching public page name to AI Gateway. Project files and saved results stay in the survey tools.
+
+For a Vercel preview, use the project's Supabase auth settings, set `AI_GATEWAY_MODEL` to a text model that supports structured outputs, then build with `VITE_SURVEY_ASSISTANT_ENABLED=true`. The function uses Vercel OIDC or a server-only `AI_GATEWAY_API_KEY`. The code limits each account's requests per function instance. Set a project-level AI Gateway budget before enabling public production use.
+
 ```sh
 node --import tsx scripts/validate-feedback.mjs
 ```
