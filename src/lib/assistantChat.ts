@@ -10,4 +10,5 @@ export type AssistantMessage = {
 export type AssistantReply = {
   answer: string
   links: { title: string; to: string }[]
+  source?: "guide"
 }

@@ -3,11 +3,10 @@ import { createClient } from "@supabase/supabase-js"
 import { HttpError, authenticatedUser } from "./_lib.js"
 import { assistantQuestionLimit, assistantAnswerLimit, assistantPriorTurns } from "../src/lib/assistantChat.js"
 import type { AssistantMessage, AssistantReply } from "../src/lib/assistantChat.js"
-import { assistantToolGuides, helpGuides } from "../src/lib/helpGuides.js"
+import { replyFromGuide, surveyAssistantGuides } from "../src/lib/assistantGuideReply.js"
 
-const guides = [...assistantToolGuides, ...helpGuides]
 const guideTitles = new Map<string, string>()
-for (const guide of guides) {
+for (const guide of surveyAssistantGuides) {
   if (!guideTitles.has(guide.to)) guideTitles.set(guide.to, guide.title)
 }
 
@@ -16,7 +15,7 @@ const instructions = `You are the SurveyTool.io assistant for surveyors. Help us
 Only use the public tool guides and this chat. You have no access to files, fields, reports, account records or private projects. Ask users to describe the file format, error message or column headers without private details. Never invent a project tolerance, units, coordinate system, datum, measured value, or sign-off. For conformance and field decisions, guide the user to confirm their job specification and inputs and use the corresponding tool. Keep the conversation about surveying workflows on SurveyTool.
 
 SurveyTool guides:
-${guides.map(({ title, to, text }) => `- ${title} (${to}): ${text}`).join("\n")}`
+${surveyAssistantGuides.map(({ title, to, text }) => `- ${title} (${to}): ${text}`).join("\n")}`
 
 const replyFormat = {
   type: "json_schema",
@@ -72,21 +71,20 @@ function readConversation(value: unknown) {
     if (!content) return null
     messages.push({ role, content })
   }
-  const page = "page" in value && typeof value.page === "string" ? guideTitles.get(value.page) : undefined
+  const page = "page" in value && typeof value.page === "string" && guideTitles.has(value.page) ? value.page : undefined
   return { messages, page }
 }
 
-function readReply(content: unknown): AssistantReply {
-  const invalidReply = () => new HttpError(502, "The assistant could not finish its reply. Try again.")
-  if (typeof content !== "string") throw invalidReply()
+function readReply(content: unknown): AssistantReply | null {
+  if (typeof content !== "string") return null
   let reply: { answer?: unknown; toolPaths?: unknown } | null
   try {
     reply = JSON.parse(content)
   } catch {
-    throw invalidReply()
+    return null
   }
   if (typeof reply?.answer !== "string" || !reply.answer.trim() || reply.answer.length > assistantAnswerLimit || !Array.isArray(reply.toolPaths)) {
-    throw invalidReply()
+    return null
   }
   const links: AssistantReply["links"] = []
   for (const to of new Set(reply.toolPaths)) {
@@ -95,6 +93,33 @@ function readReply(content: unknown): AssistantReply {
     if (links.length === 3) break
   }
   return { answer: reply.answer.trim(), links }
+}
+
+async function requestAiReply(model: string, token: string, messages: AssistantMessage[], page?: string) {
+  const title = page ? guideTitles.get(page) : undefined
+  const systemMessage = title ? `${instructions}\n\nCurrent SurveyTool page: ${title}.` : instructions
+  try {
+    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "system", content: systemMessage }, ...messages],
+        max_tokens: 1000,
+        response_format: replyFormat,
+      }),
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!response.ok) {
+      console.warn("SurveyTool Assistant gateway status", response.status)
+      return null
+    }
+    const result = await response.json()
+    return readReply(result?.choices?.[0]?.message?.content)
+  } catch (error) {
+    console.warn("SurveyTool Assistant gateway request failed", error instanceof Error ? error.name : "UnknownError")
+    return null
+  }
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -123,13 +148,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const conversation = readConversation(req.body)
   if (!conversation) return res.status(400).json({ error: "Enter a question of up to 900 characters." })
 
-  if (!model || !token || !supabaseUrl || !supabaseKey) {
-    console.warn("SurveyTool Assistant configuration incomplete", {
-      model: Boolean(model),
-      gatewayCredential: Boolean(token),
-      supabaseUrl: Boolean(supabaseUrl),
-      supabasePublishableKey: Boolean(supabaseKey),
-    })
+  if (!supabaseUrl || !supabaseKey) {
+    console.warn("SurveyTool Assistant account configuration incomplete")
     return res.status(503).json({ error: "The assistant is unavailable. You can find quick guides in Help & Feedback." })
   }
 
@@ -144,29 +164,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(429).json({ error: "You’ve sent several questions recently. Try again in a few minutes." })
     }
 
-    const systemMessage = conversation.page ? `${instructions}\n\nCurrent SurveyTool page: ${conversation.page}.` : instructions
-    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: "system", content: systemMessage }, ...conversation.messages],
-        max_tokens: 1000,
-        response_format: replyFormat,
-      }),
-      signal: AbortSignal.timeout(20_000),
-    })
-    if (!response.ok) {
-      console.warn("SurveyTool Assistant gateway status", response.status)
-      throw new HttpError(503, "The assistant is temporarily unavailable. Try again later.")
-    }
-    const result = await response.json()
-    return res.status(200).json(readReply(result?.choices?.[0]?.message?.content))
+    const { messages, page } = conversation
+    const reply = model && token ? await requestAiReply(model, token, messages, page) : null
+    return res.status(200).json(reply ?? replyFromGuide(messages, page))
   } catch (error) {
     if (error instanceof HttpError) return res.status(error.status).json({ error: error.message })
-    if (error instanceof Error && error.name === "TimeoutError") {
-      return res.status(504).json({ error: "The reply took too long. Try again." })
-    }
     console.warn("SurveyTool Assistant request failed")
     return res.status(502).json({ error: "The assistant could not reply. Try again." })
   }

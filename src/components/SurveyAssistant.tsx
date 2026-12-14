@@ -142,6 +142,9 @@ function AssistantChat({ token }: { token?: string }) {
                   <div key={index} className="space-y-3">
                     <p className="ml-7 rounded-2xl bg-cyan-300/10 px-4 py-3 text-sm leading-6 wrap-anywhere">{question}</p>
                     <div className="mr-4 rounded-2xl bg-slate-900 px-4 py-3 text-sm leading-6 text-slate-200">
+                      {reply.source === "guide" && (
+                        <p className="mb-2 text-xs text-slate-400">From SurveyTool’s guides · Live AI unavailable</p>
+                      )}
                       <p className="whitespace-pre-wrap wrap-anywhere">{reply.answer}</p>
                       {reply.links.length > 0 && (
                         <ul className="mt-3 flex flex-wrap gap-2">
