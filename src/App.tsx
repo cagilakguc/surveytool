@@ -17,6 +17,7 @@ import { AuthProvider } from "./context/AuthContext"
 import { OfflineNotice } from "./components/OfflineStatus"
 import VisitorAnalytics from "./components/VisitorAnalytics"
 import ToolUsageAnalytics from "./components/ToolUsageAnalytics"
+import ProGate from "./components/ProGate"
 
 const AsBuiltCheck = lazy(() => import("./pages/AsBuiltCheck"))
 const LocalProjects = lazy(() => import("./pages/LocalProjects"))
@@ -44,11 +45,11 @@ function App() {
           </div>
 
           <Routes>
-            <Route path="/tools/observation-plan" element={<Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">Loading observation plan…</p>}><ObservationPlan /></Suspense>} />
-            <Route path="/tools/jxl-to-dxf" element={<Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading JobXML converter…</p>}><JobXmlToDxf /></Suspense>} />
-            <Route path="/tools/dbx-to-dxf" element={<Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading Leica DBX converter…</p>}><DbxToDxf /></Suspense>} />
-            <Route path="/tools/contours-to-terrain" element={<Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading terrain builder…</p>}><ContourTerrain /></Suspense>} />
-            <Route path="/tools/as-built-check" element={<Suspense fallback={<p className="p-12">Loading design check…</p>}><AsBuiltCheck /></Suspense>} />
+            <Route path="/tools/observation-plan" element={<ProGate tool="Observation Plan"><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">Loading observation plan…</p>}><ObservationPlan /></Suspense></ProGate>} />
+            <Route path="/tools/jxl-to-dxf" element={<ProGate tool="JobXML to DXF"><Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading JobXML converter…</p>}><JobXmlToDxf /></Suspense></ProGate>} />
+            <Route path="/tools/dbx-to-dxf" element={<ProGate tool="Leica DBX to DXF"><Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading Leica DBX converter…</p>}><DbxToDxf /></Suspense></ProGate>} />
+            <Route path="/tools/contours-to-terrain" element={<ProGate tool="Contours to Terrain"><Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading terrain builder…</p>}><ContourTerrain /></Suspense></ProGate>} />
+            <Route path="/tools/as-built-check" element={<ProGate tool="As-Built Check"><Suspense fallback={<p className="p-12">Loading design check…</p>}><AsBuiltCheck /></Suspense></ProGate>} />
             <Route path="/projects" element={<Suspense fallback={<p className="p-12">Loading projects…</p>}><LocalProjects /></Suspense>} />
             <Route path="/help" element={<Help />} />
             <Route path="/downloads" element={<Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading downloads…</p>}><Downloads /></Suspense>} />
@@ -56,33 +57,33 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/tools/network-adjustment" element={<Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">Loading network adjustment…</p>}><NetworkAdjustment /></Suspense>} />
-            <Route path="/tools/levelling" element={<Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">Loading levelling…</p>}><Levelling /></Suspense>} />
+            <Route path="/tools/network-adjustment" element={<ProGate tool="Network Adjustment"><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">Loading network adjustment…</p>}><NetworkAdjustment /></Suspense></ProGate>} />
+            <Route path="/tools/levelling" element={<ProGate tool="Levelling"><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">Loading levelling…</p>}><Levelling /></Suspense></ProGate>} />
             <Route path="/tools/csv-to-dxf" element={<CsvToDxf />} />
-            <Route path="/tools/dxf-hatch-converter" element={<Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading hatch converter…</p>}><DxfHatchConverter /></Suspense>} />
+            <Route path="/tools/dxf-hatch-converter" element={<ProGate tool="DXF Hatch Converter"><Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading hatch converter…</p>}><DxfHatchConverter /></Suspense></ProGate>} />
             <Route
               path="/tools/coordinate-converter"
-              element={<CoordinateConverter />}
+              element={<ProGate tool="Coordinate Converter"><CoordinateConverter /></ProGate>}
             />
             <Route
               path="/tools/gis-export"
-              element={<Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">Loading GIS export…</p>}><GisExporter /></Suspense>}
+              element={<ProGate tool="GIS Export"><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">Loading GIS export…</p>}><GisExporter /></Suspense></ProGate>}
             />
             <Route
               path="/tools/landxml-viewer"
-              element={<LandXmlViewer />}
+              element={<ProGate tool="LandXML Viewer"><LandXmlViewer /></ProGate>}
             />
             <Route
               path="/tools/surface-compare"
-              element={<SurfaceCompare />}
+              element={<ProGate tool="Surface Compare"><SurfaceCompare /></ProGate>}
             />
             <Route
               path="/tools/cross-section"
-              element={<CrossSectionTool />}
+              element={<ProGate tool="Cross Sections"><CrossSectionTool /></ProGate>}
             />
             <Route
               path="/tools/pavement-conformance"
-              element={<PavementConformance />}
+              element={<ProGate tool="Pavement Conformance"><PavementConformance /></ProGate>}
             />
             <Route path="*" element={<NotFound />} />
           </Routes>

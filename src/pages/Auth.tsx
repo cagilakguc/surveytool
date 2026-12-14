@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { Link, Navigate } from "react-router-dom"
+import { Link, Navigate, useSearchParams } from "react-router-dom"
 import { ArrowLeft, LockKeyhole, Mail, UserPlus } from "lucide-react"
 
 import PageSeo from "../components/PageSeo"
@@ -9,12 +9,15 @@ import { supabase } from "../lib/supabase"
 
 export default function Auth() {
   const { user, configured } = useAuth()
-  const [mode, setMode] = useState<"signin" | "signup">("signin")
+  const [params] = useSearchParams()
+  const requested = params.get("next") ?? ""
+  const next = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/dashboard"
+  const [mode, setMode] = useState<"signin" | "signup">(params.get("mode") === "signup" ? "signup" : "signin")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
-  if (user) return <Navigate to="/dashboard" replace />
+  if (user) return <Navigate to={next} replace />
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -22,7 +25,7 @@ export default function Auth() {
     setBusy(true); setMessage("")
     const result = mode === "signin"
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/dashboard` } })
+      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}${next}` } })
     setMessage(result.error ? result.error.message : mode === "signup" ? "Check your email to confirm your account." : "Signed in successfully.")
     setBusy(false)
   }
