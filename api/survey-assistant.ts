@@ -99,24 +99,37 @@ function readReply(content: unknown): AssistantReply {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store")
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST")
+  if (req.method !== "GET" && req.method !== "POST") {
+    res.setHeader("Allow", "GET, POST")
     return res.status(405).json({ error: "Method not allowed." })
   }
-  if (process.env.VITE_SURVEY_ASSISTANT_ENABLED !== "true") {
-    return res.status(404).json({ error: "SurveyTool Assistant is unavailable." })
+
+  const enabled = process.env.VITE_SURVEY_ASSISTANT_ENABLED === "true"
+  const model = process.env.AI_GATEWAY_MODEL?.trim()
+  // Vercel supplies the runtime OIDC token on the request, separate from the build environment.
+  const requestOidcToken = req.headers["x-vercel-oidc-token"]
+  const token = process.env.AI_GATEWAY_API_KEY?.trim()
+    || (typeof requestOidcToken === "string" ? requestOidcToken.trim() : "")
+    || process.env.VERCEL_OIDC_TOKEN?.trim()
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+  const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  if (req.method === "GET") {
+    return res.status(200).json({ configured: Boolean(enabled && model && token && supabaseUrl && supabaseKey) })
   }
+  if (!enabled) return res.status(404).json({ error: "SurveyTool Assistant is unavailable." })
   if (!/^Bearer\s+\S+$/i.test(req.headers.authorization ?? "")) {
     return res.status(401).json({ error: "Sign in to ask SurveyTool." })
   }
   const conversation = readConversation(req.body)
   if (!conversation) return res.status(400).json({ error: "Enter a question of up to 900 characters." })
 
-  const model = process.env.AI_GATEWAY_MODEL?.trim()
-  const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
-  const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
   if (!model || !token || !supabaseUrl || !supabaseKey) {
+    console.warn("SurveyTool Assistant configuration incomplete", {
+      model: Boolean(model),
+      gatewayCredential: Boolean(token),
+      supabaseUrl: Boolean(supabaseUrl),
+      supabasePublishableKey: Boolean(supabaseKey),
+    })
     return res.status(503).json({ error: "The assistant is unavailable. You can find quick guides in Help & Feedback." })
   }
 
