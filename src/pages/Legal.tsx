@@ -10,7 +10,7 @@ import PageSeo from "../components/PageSeo"
 export const legal = {
   business: "SurveyTool.io",
   country: "New Zealand",
-  email: "cagilakguc@gmail.com",
+  email: "support@surveytool.io",
   effective: "15 December 2026",
 }
 
