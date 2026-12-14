@@ -68,6 +68,7 @@ function Paywall({ tool, signedIn, returnPath }: { tool: string; signedIn: boole
               <Link to={`/auth?next=${encodeURIComponent(returnPath)}`} className="rounded-full border border-white/15 px-6 py-3 text-slate-200 hover:bg-white/5">Sign in</Link>
             </div>
           )}
+          <p className="mt-4 text-xs leading-5 text-slate-400">Your card is charged automatically when the trial ends unless you cancel first. By starting a trial you agree to the <Link to="/terms" className="underline hover:text-white">Terms</Link> and <Link to="/refunds" className="underline hover:text-white">Refund &amp; Cancellation Policy</Link>.</p>
           {message && <p role="alert" className="mt-5 text-sm text-amber-200">{message}</p>}
           <p className="mt-8 text-sm text-slate-400"><Link to="/tools/csv-to-dxf" className="text-cyan-300 hover:underline">CSV to DXF</Link> and <Link to="/downloads" className="text-cyan-300 hover:underline">Auto Resection</Link> are free without an account.</p>
         </div>

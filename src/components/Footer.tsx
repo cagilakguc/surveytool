@@ -48,7 +48,14 @@ export default function Footer() {
         </nav>
 
         <div className="border-t border-white/10 pt-6 text-sm text-slate-500 md:col-span-2">
-          © {year} SurveyTool.io. Built for modern survey workflows.
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>© {year} SurveyTool.io. Built for modern survey workflows.</span>
+            <span className="flex flex-wrap gap-x-5 gap-y-2">
+              <Link className="transition hover:text-white" to="/terms">Terms</Link>
+              <Link className="transition hover:text-white" to="/privacy">Privacy</Link>
+              <Link className="transition hover:text-white" to="/refunds">Refunds &amp; cancellation</Link>
+            </span>
+          </div>
         </div>
       </div>
     </footer>

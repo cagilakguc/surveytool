@@ -31,6 +31,7 @@ const ObservationPlan = lazy(() => import("./pages/ObservationPlan"))
 const InstallApp = lazy(() => import("./pages/InstallApp"))
 const DxfHatchConverter = lazy(() => import("./pages/DxfHatchConverter"))
 const Downloads = lazy(() => import("./pages/Downloads"))
+const Legal = lazy(() => import("./pages/Legal"))
 
 function App() {
   return (
@@ -52,6 +53,9 @@ function App() {
             <Route path="/tools/as-built-check" element={<ProGate tool="As-Built Check"><Suspense fallback={<p className="p-12">Loading design check…</p>}><AsBuiltCheck /></Suspense></ProGate>} />
             <Route path="/projects" element={<Suspense fallback={<p className="p-12">Loading projects…</p>}><LocalProjects /></Suspense>} />
             <Route path="/help" element={<Help />} />
+            <Route path="/terms" element={<Suspense fallback={null}><Legal doc="terms" /></Suspense>} />
+            <Route path="/privacy" element={<Suspense fallback={null}><Legal doc="privacy" /></Suspense>} />
+            <Route path="/refunds" element={<Suspense fallback={null}><Legal doc="refunds" /></Suspense>} />
             <Route path="/downloads" element={<Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading downloads…</p>}><Downloads /></Suspense>} />
             <Route path="/app" element={<Suspense fallback={<p role="status" className="p-12 text-cyan-200">Loading app install guide…</p>}><InstallApp /></Suspense>} />
             <Route path="/" element={<Home />} />
