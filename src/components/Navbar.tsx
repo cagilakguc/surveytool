@@ -63,6 +63,7 @@ export default function Navbar() {
           </Link>
           <Link className="transition hover:text-white" to="/tools/contours-to-terrain">3D Terrain</Link>
           <Link className="transition hover:text-white" to="/projects">Projects</Link>
+          <Link className="transition hover:text-white" to="/downloads">Downloads</Link>
           <Link className="transition hover:text-white" to="/help">Help & Feedback</Link>
         </nav>
 

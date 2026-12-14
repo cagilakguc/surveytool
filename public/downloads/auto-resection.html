@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Resection</title>
+<style>
+  :root{--bg:#f4f5f2;--card:#fff;--ink:#16191d;--mute:#5d646c;--line:#d5d9dc;--acc:#0b6e4f;--warn:#a35a00;--bad:#b3261e;--ok:#0b6e4f}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#16191d;color:#fff;padding:10px 14px;display:flex;align-items:baseline;gap:10px}
+  header h1{font-size:18px;margin:0}
+  header span{font-size:13px;opacity:.7}
+  main{max-width:760px;margin:0 auto;padding:10px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+  h2{font-size:15px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  label{font-size:13px;color:var(--mute);display:block}
+  input,select,textarea,button{font:inherit}
+  input,select,textarea{width:100%;padding:9px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:var(--acc)}
+  textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:13px}
+  button{padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+  button.sm{padding:6px 10px;font-size:14px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .row>div{flex:1 1 120px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabs button{flex:1}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .meas{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px}
+  .meas .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600}
+  .note{font-size:13px;color:var(--mute)}
+  .msg{padding:8px 10px;border-radius:7px;font-size:14px;margin:6px 0}
+  .msg.warn{background:#fff3e0;color:var(--warn)}
+  .msg.bad{background:#fdecea;color:var(--bad)}
+  .msg.ok{background:#e6f4ee;color:var(--ok)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .match{font-size:20px;font-weight:700}
+  .big{font-size:17px;font-variant-numeric:tabular-nums}
+  details summary{cursor:pointer;font-weight:600;padding:4px 0}
+  .alt{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+  .hidden{display:none}
+  .preview{max-height:130px;overflow:auto;margin-top:6px}
+  @media (max-width:520px){.meas .grid4{grid-template-columns:1fr 1fr}.res{font-size:12px}.res td,.res th{padding:4px 2px}}
+</style>
+</head>
+<body>
+<header><h1>Auto Resection</h1><span>find control point names by measuring · works offline</span></header>
+<main>
+
+<section>
+  <h2>1 · Control points</h2>
+  <div class="row">
+    <div><label>File (CSV / TXT)</label><input type="file" id="ctrlFile" accept=".csv,.txt,.dat,text/plain"></div>
+  </div>
+  <details style="margin-top:6px"><summary>…or paste text</summary>
+    <textarea id="ctrlText" placeholder="P101,5912345.123,1745678.456,112.54"></textarea>
+    <button class="sm" id="ctrlPasteBtn" style="margin-top:6px">Load pasted text</button>
+  </details>
+  <div id="ctrlMap" class="hidden" style="margin-top:8px">
+    <div class="grid4">
+      <div><label>Name</label><select id="cName"></select></div>
+      <div><label>North (N / X)</label><select id="cN"></select></div>
+      <div><label>East (E / Y)</label><select id="cE"></select></div>
+      <div><label>Height (Z)</label><select id="cZ"></select></div>
+    </div>
+    <div class="preview" id="ctrlPrev"></div>
+  </div>
+  <div id="ctrlStatus" class="note" style="margin-top:6px">No control list loaded.</div>
+</section>
+
+<section>
+  <h2>2 · Observations</h2>
+  <div class="tabs"><button id="tabRaw" class="on">Manual (HA / VA / SD)</button><button id="tabLoc">From file (local coords)</button></div>
+
+  <div id="rawPane">
+    <div class="row">
+      <div><label>Instrument height (m)</label><input id="hi" inputmode="decimal" placeholder="0.000"></div>
+      <div><label>Target height (m)</label><input id="htDef" inputmode="decimal" placeholder="0.000"></div>
+    </div>
+    <div id="measList" style="margin-top:10px"></div>
+    <div class="row"><button class="pri" id="addMeas">+ Add observation</button><button id="clrMeas">Clear all</button></div>
+    <p class="note">Measure the targets with distance from a temporary station in your field software (any coordinates and orientation), then enter the HA, VA (zenith) and SD shown on screen.</p>
+  </div>
+
+  <div id="locPane" class="hidden">
+    <div><label>Points exported from your field software (measured from the temporary station)</label><input type="file" id="locFile" accept=".csv,.txt,.dat,text/plain"></div>
+    <details style="margin-top:6px"><summary>…or paste text</summary>
+      <textarea id="locText"></textarea>
+      <button class="sm" id="locPasteBtn" style="margin-top:6px">Load pasted text</button>
+    </details>
+    <div id="locMap" class="hidden" style="margin-top:8px">
+      <div class="grid4">
+        <div><label>Name</label><select id="lName"></select></div>
+        <div><label>North (N / X)</label><select id="lN"></select></div>
+        <div><label>East (E / Y)</label><select id="lE"></select></div>
+        <div><label>Height (Z)</label><select id="lZ"></select></div>
+      </div>
+      <div class="preview" id="locPrev"></div>
+    </div>
+    <p class="note" style="margin-top:8px">Coordinates you entered for the temporary station:</p>
+    <div class="grid4">
+      <div><label>North</label><input id="tN" inputmode="decimal" value="0"></div>
+      <div><label>East</label><input id="tE" inputmode="decimal" value="0"></div>
+      <div><label>Height</label><input id="tZ" inputmode="decimal" value="0"></div>
+      <div></div>
+    </div>
+    <div class="row" style="margin-top:8px"><div><label>Points to include (blank = all, e.g. 1-5,9)</label><input id="locSel" placeholder="all"></div></div>
+    <div id="locStatus" class="note" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<section>
+  <h2>3 · Result</h2>
+  <div id="result"><p class="note">Measure at least 2 targets, preferably 3 or more.</p></div>
+</section>
+
+<section>
+  <details><summary>Settings</summary>
+    <div class="row" style="margin-top:8px">
+      <div><label>Angle unit</label><select id="angUnit">
+        <option value="dms">Degrees (ddd.mmss)</option>
+        <option value="deg">Degrees (decimal)</option>
+        <option value="gon">Gons (400)</option>
+      </select></div>
+      <div><label>Scale factor (ground to grid)</label><input id="gridScale" inputmode="decimal" value="1"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label>Position tolerance (m)</label><input id="tol" inputmode="decimal" value="0.03"></div>
+      <div><label>+ distance-dependent (ppm)</label><input id="ppm" inputmode="decimal" value="50"></div>
+      <div><label>Height tolerance (m)</label><input id="tolZ" inputmode="decimal" value="0.10"></div>
+    </div>
+    <div style="margin-top:8px">
+      <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="useZ" style="width:auto" checked> Use height differences for matching (when control has Z)</label>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:6px"><input type="checkbox" id="freeScale" style="width:auto"> Also solve scale (Helmert)</label>
+    </div>
+    <p class="note">Earth curvature and refraction are ignored (short distances). If no match is found, increase the tolerance slightly; if there are many solutions, reduce it or add a target.</p>
+  </details>
+</section>
+
+<p class="note" style="text-align:center">All calculations run on this device; data is stored only in this browser.</p>
+</main>
+
+<script id="core">
+// ---------- Core math (no DOM) ----------
+var Core = (function(){
+  var RHO = Math.PI/180;
+  function parseAngle(str, unit){
+    if (str === undefined || str === null) return NaN;
+    str = String(str).trim().replace(',', '.');
+    if (str === '') return NaN;
+    if (unit === 'gon') return parseFloat(str) * Math.PI / 200;
+    if (unit === 'deg') return parseFloat(str) * RHO;
+    // dms ddd.mmss[s...]
+    var neg = str[0] === '-'; if (neg) str = str.slice(1);
+    if (!/^\d*(\.\d*)?$/.test(str)) return NaN;
+    var p = str.split('.'); var d = parseInt(p[0] || '0', 10);
+    var f = (p[1] || '');
+    while (f.length < 4) f += '0';
+    var m = parseInt(f.slice(0,2), 10);
+    var s = parseFloat(f.slice(2,4) + '.' + (f.slice(4) || '0'));
+    if (m >= 60 || s >= 60) return NaN;
+    var v = (d + m/60 + s/3600) * RHO;
+    return neg ? -v : v;
+  }
+  function norm(a){ a = a % (2*Math.PI); return a < 0 ? a + 2*Math.PI : a; }
+  function fmtAngle(rad, unit){
+    rad = norm(rad);
+    if (unit === 'gon') return (rad * 200 / Math.PI).toFixed(4) + 'ᵍ';
+    var deg = rad / RHO;
+    if (unit === 'deg') return deg.toFixed(5) + '°';
+    var tot = Math.round(deg * 36000); // 0.1"
+    if (tot >= 360*36000) tot -= 360*36000;
+    var d = Math.floor(tot / 36000), r = tot - d*36000;
+    var m = Math.floor(r / 600), s = (r - m*600) / 10;
+    return d + '°' + String(m).padStart(2,'0') + "'" + s.toFixed(1).padStart(4,'0') + '"';
+  }
+
+  // ----- delimited text -----
+  function parseTable(text){
+    var lines = text.replace(/\r/g,'').split('\n').filter(function(l){ return l.trim() !== ''; });
+    var sample = lines.slice(0, 20).join('\n');
+    var cands = [['\t',/\t/g],[';',/;/g],[',',/,/g]];
+    var delim = null, best = 0;
+    cands.forEach(function(c){ var n = (sample.match(c[1]) || []).length; if (n > best){ best = n; delim = c[0]; } });
+    var rows = lines.map(function(l){
+      var parts = delim ? l.split(delim) : l.trim().split(/\s+/);
+      return parts.map(function(x){ return x.trim().replace(/^"(.*)"$/, '$1'); });
+    });
+    return { rows: rows, decimalComma: delim === ';' || delim === '\t' };
+  }
+  function num(s, decimalComma){
+    if (s === undefined || s === null) return NaN;
+    s = String(s).trim(); if (s === '') return NaN;
+    if (decimalComma) s = s.replace(',', '.');
+    if (!/^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(s)) return NaN;
+    return parseFloat(s);
+  }
+  function guessCols(rows){
+    var g = { name: 0, n: 1, e: 2, z: 3 };
+    var h = rows[0] ? rows[0].map(function(x){ return x.toLowerCase(); }) : [];
+    var found = {};
+    h.forEach(function(x, i){
+      if (/^(name|ad|adı|nokta|pt|point|point name|no)$/.test(x)) found.name = i;
+      else if (/^(n|north|northing|kuzey)$/.test(x)) found.n = i;
+      else if (/^(e|east|easting|doğu|dogu)$/.test(x)) found.e = i;
+      else if (/^(z|h|elev|elevation|height|kot|rl)$/.test(x)) found.z = i;
+    });
+    Object.keys(found).forEach(function(k){ g[k] = found[k]; });
+    var ncol = Math.max.apply(null, rows.slice(0,10).map(function(r){ return r.length; }).concat([0]));
+    if (g.z >= ncol) g.z = -1;
+    return g;
+  }
+  function extractPoints(tab, cols){
+    var out = [];
+    tab.rows.forEach(function(r){
+      var name = r[cols.name], n = num(r[cols.n], tab.decimalComma), e = num(r[cols.e], tab.decimalComma);
+      if (!name || !isFinite(n) || !isFinite(e)) return;
+      var z = cols.z >= 0 ? num(r[cols.z], tab.decimalComma) : NaN;
+      out.push({ name: name, n: n, e: e, z: isFinite(z) ? z : null });
+    });
+    return out;
+  }
+
+  // ----- observations to local -----
+  // returns {x (east), y (north), dz, hd}
+  function rawToLocal(ha, va, sd, hi, ht, scale){
+    var hd = sd * Math.sin(va) * scale;
+    return { x: hd * Math.sin(ha), y: hd * Math.cos(ha), dz: sd * Math.cos(va) + hi - ht, hd: hd };
+  }
+
+  // ----- fit -----
+  // pairs: [{x,y,E,N}]; returns {Es,Ns,om,s}
+  // model: E = Es + s(x cos om + y sin om); N = Ns + s(y cos om - x sin om)
+  function fit(pairs, freeScale){
+    var k = pairs.length, mx=0,my=0,mE=0,mN=0;
+    pairs.forEach(function(p){ mx+=p.x; my+=p.y; mE+=p.E; mN+=p.N; });
+    mx/=k; my/=k; mE/=k; mN/=k;
+    var a=0,b=0,q=0;
+    pairs.forEach(function(p){
+      var x=p.x-mx, y=p.y-my, E=p.E-mE, N=p.N-mN;
+      a += E*x + N*y; b += E*y - N*x; q += x*x + y*y;
+    });
+    var om = Math.atan2(b, a);
+    var s = freeScale && q > 0 ? Math.sqrt(a*a + b*b) / q : 1;
+    var c = s*Math.cos(om), sn = s*Math.sin(om);
+    return { Es: mE - (mx*c + my*sn), Ns: mN - (my*c - mx*sn), om: om, s: s };
+  }
+  function apply(T, p){
+    var c = T.s*Math.cos(T.om), sn = T.s*Math.sin(T.om);
+    return { E: T.Es + p.x*c + p.y*sn, N: T.Ns + p.y*c - p.x*sn };
+  }
+
+  // ----- spatial index -----
+  function Index(ctrl, cell){
+    this.cell = cell; this.m = new Map(); this.ctrl = ctrl;
+    for (var i=0;i<ctrl.length;i++){
+      var k = Math.floor(ctrl[i].e/cell) + ',' + Math.floor(ctrl[i].n/cell);
+      var a = this.m.get(k); if (!a) this.m.set(k, a = []); a.push(i);
+    }
+  }
+  Index.prototype.nearest = function(E, N, r){
+    var cx = Math.floor(E/this.cell), cy = Math.floor(N/this.cell), best=-1, bd=r;
+    var span = Math.ceil(r/this.cell);
+    for (var i=-span;i<=span;i++) for (var j=-span;j<=span;j++){
+      var a = this.m.get((cx+i)+','+(cy+j)); if (!a) continue;
+      for (var t=0;t<a.length;t++){ var c=this.ctrl[a[t]]; var d=Math.hypot(c.e-E,c.n-N); if (d<=bd){ bd=d; best=a[t]; } }
+    }
+    return best;
+  };
+
+  // ----- main solver -----
+  // meas: [{label,x,y,dz}] ; ctrl: [{name,e,n,z}]
+  function solve(meas, ctrl, o){
+    var n = meas.length;
+    if (n < 2) return { error: 'At least 2 observations are required.' };
+    if (!ctrl.length) return { error: 'The control list is empty.' };
+    var tolAt = function(d){ return o.tol + o.ppm*1e-6*d; };
+    var maxHd = 0; meas.forEach(function(m){ maxHd = Math.max(maxHd, Math.hypot(m.x, m.y)); });
+    var rMax = tolAt(maxHd) * (o.freeScale ? 3 : 1.5);
+    var idx = new Index(ctrl, Math.max(0.5, rMax*2));
+    var useZ = o.useZ;
+
+    var pairs = [];
+    for (var i=0;i<n;i++) for (var j=i+1;j<n;j++) pairs.push({ i:i, j:j, d: Math.hypot(meas[i].x-meas[j].x, meas[i].y-meas[j].y) });
+    pairs.sort(function(a,b){ return b.d - a.d; });
+    var anchors = pairs.filter(function(p){ return p.d > 0.5; }).slice(0, n >= 4 ? 5 : pairs.length);
+    if (!anchors.length) return { error: 'The targets are too close together.' };
+
+    var order = ctrl.map(function(_, k){ return k; }).sort(function(a,b){ return ctrl[a].e - ctrl[b].e; });
+    var hyps = new Map(), budget = 400000, capped = false;
+
+    function evaluate(T, zs){
+      var used = {}, asg = new Array(n), cnt = 0;
+      for (var k=0;k<n;k++){
+        var P = apply(T, meas[k]);
+        var r = tolAt(Math.hypot(meas[k].x, meas[k].y)) * 1.5;
+        var c = idx.nearest(P.E, P.N, r);
+        if (c >= 0 && !used[c]){
+          if (useZ && zs !== null && ctrl[c].z !== null && Math.abs(ctrl[c].z - meas[k].dz - zs) > o.tolZ*1.5) { asg[k] = -1; continue; }
+          used[c] = 1; asg[k] = c; cnt++;
+        } else asg[k] = -1;
+      }
+      return { asg: asg, cnt: cnt };
+    }
+
+    for (var ai=0; ai<anchors.length && !capped; ai++){
+      var A = anchors[ai], ma = meas[A.i], mb = meas[A.j];
+      var tolD = 2*tolAt(A.d) + (o.freeScale ? A.d*0.002 : 0);
+      var azL = Math.atan2(mb.x-ma.x, mb.y-ma.y);
+      var dzL = mb.dz - ma.dz;
+      for (var u=0; u<order.length && !capped; u++){
+        var pi = order[u], P = ctrl[pi];
+        for (var v=u+1; v<order.length; v++){
+          var qi = order[v], Q = ctrl[qi];
+          if (Q.e - P.e > A.d + tolD) break;
+          var D = Math.hypot(Q.e-P.e, Q.n-P.n);
+          if (Math.abs(D - A.d) > tolD) continue;
+          for (var flip=0; flip<2; flip++){
+            var p1 = flip ? Q : P, p2 = flip ? P : Q;
+            var zs = null;
+            if (useZ && p1.z !== null && p2.z !== null){
+              if (Math.abs((p2.z - p1.z) - dzL) > o.tolZ) continue;
+              zs = ((p1.z - ma.dz) + (p2.z - mb.dz)) / 2;
+            } else if (useZ && p1.z !== null) zs = p1.z - ma.dz;
+            else if (useZ && p2.z !== null) zs = p2.z - mb.dz;
+            var om = Math.atan2(p2.e-p1.e, p2.n-p1.n) - azL;
+            var T0 = { om: om, s: 1, Es: 0, Ns: 0 };
+            var a0 = apply(T0, ma); T0.Es = p1.e - a0.E; T0.Ns = p1.n - a0.N;
+            var ev = evaluate(T0, zs);
+            if (ev.cnt >= 2){
+              var key = ev.asg.join(',');
+              if (!hyps.has(key)) hyps.set(key, ev.asg);
+            }
+            if (--budget <= 0){ capped = true; break; }
+          }
+        }
+      }
+    }
+
+    // refine
+    var sols = [], seen = new Set();
+    hyps.forEach(function(asg){
+      var cur = asg;
+      for (var it=0; it<3; it++){
+        var pr = [];
+        cur.forEach(function(c, k){ if (c >= 0) pr.push({ x: meas[k].x, y: meas[k].y, E: ctrl[c].e, N: ctrl[c].n }); });
+        if (pr.length < 2) return;
+        var T = fit(pr, o.freeScale && pr.length >= 3);
+        var zl = [];
+        cur.forEach(function(c, k){ if (c >= 0 && ctrl[c].z !== null) zl.push(ctrl[c].z - meas[k].dz); });
+        var zs = zl.length ? zl.reduce(function(a,b){return a+b;},0)/zl.length : null;
+        var ev = evaluate(T, useZ ? zs : null);
+        var same = ev.asg.join(',') === cur.join(',');
+        if (ev.cnt < pr.length) break;
+        cur = ev.asg;
+        if (same) break;
+      }
+      var key = cur.join(',');
+      if (seen.has(key)) return; seen.add(key);
+      var pr2 = [];
+      cur.forEach(function(c, k){ if (c >= 0) pr2.push({ x: meas[k].x, y: meas[k].y, E: ctrl[c].e, N: ctrl[c].n }); });
+      if (pr2.length < 2) return;
+      var T2 = fit(pr2, o.freeScale && pr2.length >= 3);
+      var zl2 = [];
+      cur.forEach(function(c, k){ if (c >= 0 && ctrl[c].z !== null) zl2.push(ctrl[c].z - meas[k].dz); });
+      var Zs = zl2.length ? zl2.reduce(function(a,b){return a+b;},0)/zl2.length : null;
+      var res = [], ss = 0;
+      cur.forEach(function(c, k){
+        var P = apply(T2, meas[k]);
+        if (c < 0){ res.push({ k:k, c:-1, E:P.E, N:P.N }); return; }
+        var dE = ctrl[c].e - P.E, dN = ctrl[c].n - P.N;
+        var dH = (Zs !== null && ctrl[c].z !== null) ? ctrl[c].z - (Zs + meas[k].dz) : null;
+        ss += dE*dE + dN*dN;
+        res.push({ k:k, c:c, dE:dE, dN:dN, dH:dH, az: Math.atan2(ctrl[c].e - T2.Es, ctrl[c].n - T2.Ns), hd: Math.hypot(ctrl[c].e - T2.Es, ctrl[c].n - T2.Ns) });
+      });
+      sols.push({ asg: cur, cnt: pr2.length, T: T2, Zs: Zs, rms: Math.sqrt(ss / pr2.length), res: res });
+    });
+    sols.sort(function(a,b){ return (b.cnt - a.cnt) || (a.rms - b.rms); });
+    return { sols: sols.slice(0, 6), total: sols.length, n: n, capped: capped };
+  }
+
+  return { parseAngle: parseAngle, fmtAngle: fmtAngle, parseTable: parseTable, num: num, guessCols: guessCols,
+           extractPoints: extractPoints, rawToLocal: rawToLocal, fit: fit, apply: apply, solve: solve };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+
+<script>
+// ---------- UI ----------
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var KEY = 'autoResection.v1';
+  var S = { ctrlText:'', ctrlCols:null, locText:'', locCols:null, mode:'raw', meas:[{ha:'',va:'',sd:'',ht:''}],
+            hi:'', htDef:'', tN:'0', tE:'0', tZ:'0', locSel:'',
+            angUnit:'dms', gridScale:'1', tol:'0.03', ppm:'50', tolZ:'0.10', useZ:true, freeScale:false };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) Object.keys(saved).forEach(function(k){ S[k] = saved[k]; }); } catch(e){}
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+
+  var ctrl = [], locPts = [];
+  var ctrlTab = null, locTab = null;
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function f3(v){ return v === null || v === undefined || !isFinite(v) ? '–' : v.toFixed(3); }
+
+  function fillSelects(tab, ids, cols, optionalZ){
+    var ncol = Math.max.apply(null, tab.rows.slice(0, 10).map(function(r){ return r.length; }));
+    var first = tab.rows.find(function(r){ return r.length >= 3; }) || tab.rows[0] || [];
+    ids.forEach(function(id, i){
+      var sel = $(id), html = '';
+      if (optionalZ && i === 3) html += '<option value="-1">— none —</option>';
+      for (var c=0;c<ncol;c++) html += '<option value="'+c+'">'+(c+1)+': '+(first[c] !== undefined ? esc(first[c].slice(0,14)) : '')+'</option>';
+      sel.innerHTML = html;
+      sel.value = String([cols.name, cols.n, cols.e, cols.z][i]);
+    });
+  }
+  function previewHtml(pts){
+    if (!pts.length) return '';
+    var h = '<table><tr><th>Name</th><th class="num">North</th><th class="num">East</th><th class="num">Height</th></tr>';
+    pts.slice(0, 5).forEach(function(p){ h += '<tr><td>'+esc(p.name)+'</td><td class="num">'+f3(p.n)+'</td><td class="num">'+f3(p.e)+'</td><td class="num">'+f3(p.z)+'</td></tr>'; });
+    return h + '</table>';
+  }
+
+  // ----- control -----
+  function loadCtrl(text, keepCols){
+    S.ctrlText = text;
+    ctrlTab = Core.parseTable(text);
+    if (!keepCols || !S.ctrlCols) S.ctrlCols = Core.guessCols(ctrlTab.rows);
+    fillSelects(ctrlTab, ['cName','cN','cE','cZ'], S.ctrlCols, true);
+    $('ctrlMap').classList.remove('hidden');
+    applyCtrlCols();
+  }
+  function applyCtrlCols(){
+    S.ctrlCols = { name:+$('cName').value, n:+$('cN').value, e:+$('cE').value, z:+$('cZ').value };
+    ctrl = Core.extractPoints(ctrlTab, S.ctrlCols);
+    $('ctrlPrev').innerHTML = previewHtml(ctrl);
+    $('ctrlStatus').innerHTML = ctrl.length ? '<b>'+ctrl.length+'</b> control points loaded. Check in the preview that North and East are the right columns.' : '<span style="color:var(--bad)">No valid points read — check the column selection.</span>';
+    save(); compute();
+  }
+  ['cName','cN','cE','cZ'].forEach(function(id){ $(id).addEventListener('change', applyCtrlCols); });
+  $('ctrlFile').addEventListener('change', function(e){
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function(){ loadCtrl(String(r.result), false); }; r.readAsText(f);
+  });
+  $('ctrlPasteBtn').addEventListener('click', function(){ loadCtrl($('ctrlText').value, false); });
+
+  // ----- local import -----
+  function loadLoc(text, keepCols){
+    S.locText = text;
+    locTab = Core.parseTable(text);
+    if (!keepCols || !S.locCols) S.locCols = Core.guessCols(locTab.rows);
+    fillSelects(locTab, ['lName','lN','lE','lZ'], S.locCols, true);
+    $('locMap').classList.remove('hidden');
+    applyLocCols();
+  }
+  function applyLocCols(){
+    S.locCols = { name:+$('lName').value, n:+$('lN').value, e:+$('lE').value, z:+$('lZ').value };
+    locPts = Core.extractPoints(locTab, S.locCols);
+    $('locPrev').innerHTML = previewHtml(locPts);
+    save(); compute();
+  }
+  ['lName','lN','lE','lZ'].forEach(function(id){ $(id).addEventListener('change', applyLocCols); });
+  $('locFile').addEventListener('change', function(e){
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function(){ loadLoc(String(r.result), false); }; r.readAsText(f);
+  });
+  $('locPasteBtn').addEventListener('click', function(){ loadLoc($('locText').value, false); });
+
+  // ----- tabs -----
+  function setMode(m){
+    S.mode = m; save();
+    $('tabRaw').classList.toggle('on', m === 'raw'); $('tabLoc').classList.toggle('on', m === 'loc');
+    $('rawPane').classList.toggle('hidden', m !== 'raw'); $('locPane').classList.toggle('hidden', m !== 'loc');
+    compute();
+  }
+  $('tabRaw').addEventListener('click', function(){ setMode('raw'); });
+  $('tabLoc').addEventListener('click', function(){ setMode('loc'); });
+
+  // ----- raw measurements -----
+  function renderMeas(){
+    var u = S.angUnit === 'gon' ? 'ᵍ' : '°';
+    var h = '';
+    S.meas.forEach(function(m, i){
+      h += '<div class="meas"><div class="hd"><span>Obs '+(i+1)+'</span><button class="sm" data-del="'+i+'">Delete</button></div>'+
+        '<div class="grid4">'+
+        '<div><label>HA '+u+'</label><input inputmode="decimal" data-i="'+i+'" data-f="ha" value="'+esc(m.ha)+'"></div>'+
+        '<div><label>VA (zenith) '+u+'</label><input inputmode="decimal" data-i="'+i+'" data-f="va" value="'+esc(m.va)+'"></div>'+
+        '<div><label>SD (m)</label><input inputmode="decimal" data-i="'+i+'" data-f="sd" value="'+esc(m.sd)+'"></div>'+
+        '<div><label>Target ht</label><input inputmode="decimal" data-i="'+i+'" data-f="ht" value="'+esc(m.ht)+'" placeholder="'+esc(S.htDef || '0')+'"></div>'+
+        '</div></div>';
+    });
+    $('measList').innerHTML = h;
+  }
+  $('measList').addEventListener('input', function(e){
+    var t = e.target; if (!t.dataset.f) return;
+    S.meas[+t.dataset.i][t.dataset.f] = t.value; save(); computeSoon();
+  });
+  $('measList').addEventListener('click', function(e){
+    var d = e.target.dataset.del; if (d === undefined) return;
+    S.meas.splice(+d, 1); if (!S.meas.length) S.meas.push({ha:'',va:'',sd:'',ht:''});
+    save(); renderMeas(); compute();
+  });
+  $('addMeas').addEventListener('click', function(){
+    S.meas.push({ha:'',va:'',sd:'',ht:''}); save(); renderMeas();
+    var ins = $('measList').querySelectorAll('input[data-f="ha"]'); ins[ins.length-1].focus();
+  });
+  $('clrMeas').addEventListener('click', function(){
+    if (!confirmClear()) return;
+    S.meas = [{ha:'',va:'',sd:'',ht:''}]; save(); renderMeas(); compute();
+  });
+  var clearArmed = 0;
+  function confirmClear(){
+    // two-tap confirm without browser dialogs
+    var b = $('clrMeas');
+    if (Date.now() - clearArmed < 3000){ clearArmed = 0; b.textContent = 'Clear all'; return true; }
+    clearArmed = Date.now(); b.textContent = 'Sure? Tap again';
+    setTimeout(function(){ b.textContent = 'Clear all'; }, 3000);
+    return false;
+  }
+
+  // ----- simple bound inputs -----
+  ['hi','htDef','tN','tE','tZ','locSel','gridScale','tol','ppm','tolZ'].forEach(function(id){
+    $(id).value = S[id];
+    $(id).addEventListener('input', function(){ S[id] = $(id).value; save(); if (id === 'htDef') renderMeas(); computeSoon(); });
+  });
+  $('angUnit').value = S.angUnit;
+  $('angUnit').addEventListener('change', function(){ S.angUnit = $('angUnit').value; save(); renderMeas(); compute(); });
+  ['useZ','freeScale'].forEach(function(id){
+    $(id).checked = !!S[id];
+    $(id).addEventListener('change', function(){ S[id] = $(id).checked; save(); compute(); });
+  });
+
+  function n0(s, d){ var v = Core.num(String(s).replace(',', '.'), false); return isFinite(v) ? v : d; }
+
+  function parseSel(str, count){
+    str = (str || '').trim(); if (!str) return null;
+    var set = {};
+    str.split(/[,\s]+/).forEach(function(tok){
+      var m = tok.match(/^(\d+)-(\d+)$/);
+      if (m){ for (var i=+m[1]; i<=+m[2]; i++) set[i] = 1; }
+      else if (/^\d+$/.test(tok)) set[+tok] = 1;
+    });
+    return set;
+  }
+
+  // ----- compute -----
+  var tmr = null;
+  function computeSoon(){ clearTimeout(tmr); tmr = setTimeout(compute, 250); }
+
+  function buildMeas(){
+    var out = [], bad = [];
+    var scale = n0(S.gridScale, 1);
+    if (S.mode === 'raw'){
+      var hi = n0(S.hi, 0), htd = n0(S.htDef, 0);
+      S.meas.forEach(function(m, i){
+        if (m.ha === '' && m.va === '' && m.sd === '') return;
+        var ha = Core.parseAngle(m.ha, S.angUnit), va = Core.parseAngle(m.va, S.angUnit), sd = n0(m.sd, NaN);
+        var ht = m.ht === '' ? htd : n0(m.ht, htd);
+        if (!isFinite(ha) || !isFinite(va) || !isFinite(sd) || sd <= 0){ bad.push(i+1); return; }
+        var L = Core.rawToLocal(ha, va, sd, hi, ht, scale);
+        L.label = 'Obs ' + (i+1); out.push(L);
+      });
+    } else {
+      var tN = n0(S.tN, 0), tE = n0(S.tE, 0), tZ = n0(S.tZ, 0);
+      var pts = locPts.filter(function(p){ return !(Math.abs(p.n - tN) < 1e-6 && Math.abs(p.e - tE) < 1e-6); });
+      var sel = parseSel(S.locSel);
+      pts.forEach(function(p, i){
+        if (sel && !sel[i+1] && !sel[+p.name]) return;
+        out.push({ label: p.name, x: (p.e - tE) * scale, y: (p.n - tN) * scale, dz: p.z !== null ? p.z - tZ : 0 });
+      });
+      $('locStatus').textContent = locPts.length ? out.length + ' points used in the solution.' : '';
+    }
+    return { meas: out, bad: bad };
+  }
+
+  function compute(){
+    var R = $('result');
+    var bm = buildMeas(), meas = bm.meas;
+    var h = '';
+    if (bm.bad.length) h += '<div class="msg warn">Could not read: Obs '+bm.bad.join(', ')+' (angle format: '+$('angUnit').selectedOptions[0].text+')</div>';
+    if (!ctrl.length){ R.innerHTML = h + '<p class="note">Load the control points first.</p>'; return; }
+    if (meas.length < 2){ R.innerHTML = h + '<p class="note">Measure at least 2 targets, preferably 3 or more. ('+meas.length+' valid observations)</p>'; return; }
+    var o = { tol: n0(S.tol, 0.03), ppm: n0(S.ppm, 50), tolZ: n0(S.tolZ, 0.10), useZ: S.useZ, freeScale: S.freeScale };
+    var t0 = performance.now();
+    var res = Core.solve(meas, ctrl, o);
+    var ms = Math.round(performance.now() - t0);
+    if (res.error){ R.innerHTML = h + '<div class="msg bad">'+esc(res.error)+'</div>'; return; }
+    if (!res.sols.length){ R.innerHTML = h + '<div class="msg bad">No match found. Try a larger tolerance, and check the angle unit, instrument/target heights and control columns. If the heights are doubtful, turn off "Use height differences".</div>'; return; }
+
+    var best = res.sols[0], second = res.sols[1];
+    if (best.cnt < 3) h += '<div class="msg warn">Only '+best.cnt+' points matched — this cannot be verified. Measure another target.</div>';
+    else if (second && second.cnt === best.cnt) h += '<div class="msg warn">Another solution matches the same number of points. Check the alternatives below or measure another target.</div>';
+    else h += '<div class="msg ok">'+best.cnt+' / '+res.n+' targets matched · position RMS '+(best.rms*1000).toFixed(0)+' mm</div>';
+    if (res.capped) h += '<div class="msg warn">The control list is very large, so the search was limited. A smaller tolerance speeds it up.</div>';
+    h += solHtml(best, meas, true);
+    if (res.sols.length > 1){
+      h += '<details style="margin-top:8px"><summary>Other possible solutions ('+(res.total-1)+')</summary>';
+      res.sols.slice(1).forEach(function(s){ h += '<div class="alt">'+solHtml(s, meas, false)+'</div>'; });
+      h += '</details>';
+    }
+    h += '<p class="note">Computed in '+ms+' ms</p>';
+    R.innerHTML = h;
+  }
+
+  function solHtml(s, meas, main){
+    var h = '';
+    var list = s.res.map(function(r){
+      var m = meas[r.k];
+      return '<div class="'+(main?'match':'')+'">'+esc(m.label.replace('Obs ','#'))+' → '+(r.c >= 0 ? '<span style="color:var(--acc)">'+esc(ctrl[r.c].name)+'</span>' : '<span style="color:var(--bad)">no match</span>')+'</div>';
+    }).join('');
+    if (!main) h += '<div><b>'+s.cnt+' matches</b> · RMS '+(s.rms*1000).toFixed(0)+' mm</div>';
+    h += list;
+    h += '<table style="margin-top:8px">'+
+      '<tr><td>Station North</td><td class="num big">'+f3(s.T.Ns)+'</td></tr>'+
+      '<tr><td>Station East</td><td class="num big">'+f3(s.T.Es)+'</td></tr>'+
+      '<tr><td>Station height (ground)</td><td class="num big">'+f3(s.Zs)+'</td></tr>'+
+      '<tr><td>Orientation correction (HA 0 → azimuth)</td><td class="num big">'+Core.fmtAngle(s.T.om, S.angUnit)+'</td></tr>'+
+      (S.freeScale ? '<tr><td>Scale</td><td class="num">'+s.T.s.toFixed(6)+' ('+((s.T.s-1)*1e6).toFixed(0)+' ppm)</td></tr>' : '')+
+      '</table>';
+    if (main){
+      h += '<table class="res" style="margin-top:8px"><tr><th>Obs</th><th>Point</th><th class="num">ΔN</th><th class="num">ΔE</th><th class="num">ΔH</th><th class="num">Azimuth</th></tr>';
+      s.res.forEach(function(r){
+        var m = meas[r.k], lb = m.label.replace('Obs ','#');
+        if (r.c < 0){ h += '<tr><td>'+esc(lb)+'</td><td colspan="5" style="color:var(--bad)">no match (unknown point or bad observation)</td></tr>'; return; }
+        h += '<tr><td>'+esc(lb)+'</td><td>'+esc(ctrl[r.c].name)+'</td><td class="num">'+f3(r.dN)+'</td><td class="num">'+f3(r.dE)+'</td><td class="num">'+f3(r.dH)+'</td><td class="num">'+Core.fmtAngle(r.az, S.angUnit)+'</td></tr>';
+      });
+      h += '</table><p class="note">Δ = control − computed (m). Enter the point names in a normal resection in your field software for the final setup.</p>';
+    }
+    return h;
+  }
+
+  // ----- init -----
+  renderMeas();
+  if (S.ctrlText) loadCtrl(S.ctrlText, true);
+  if (S.locText) loadLoc(S.locText, true);
+  setMode(S.mode);
+})();
+</script>
+</body>
+</html>
