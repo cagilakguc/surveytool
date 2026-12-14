@@ -6,13 +6,23 @@ import { Link, Navigate } from "react-router-dom"
 import { useAuth } from "../context/AuthContext"
 import { planLimits, type Project } from "../lib/platform"
 import { supabase } from "../lib/supabase"
+import { TRIAL_DAYS, openBilling, proPrices } from "../lib/billing"
+import type { BillingInterval } from "../lib/billing"
 
 export default function Dashboard() {
-  const { configured, loading, profile, signOut, user } = useAuth()
+  const { configured, loading, profile, refreshProfile, signOut, user } = useAuth()
   const [projects, setProjects] = useState<Project[]>([])
   const [name, setName] = useState("")
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
+
+  // After Stripe checkout, the plan changes a few seconds later (via the webhook); re-check it.
+  useEffect(() => {
+    if (!user || !new URLSearchParams(window.location.search).has("upgrade")) return
+    const timers = [3000, 8000, 15000].map((delay) => window.setTimeout(() => void refreshProfile(), delay))
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
 
   useEffect(() => {
     if (!user || !supabase) return
@@ -51,15 +61,10 @@ export default function Dashboard() {
     setMessage(uploaded.error ? uploaded.error.message : `${file.name} saved to ${project.name}.`)
   }
 
-  async function billing(endpoint: "create-checkout" | "customer-portal") {
-    if (!supabase) return
+  async function billing(endpoint: "create-checkout" | "customer-portal", interval?: BillingInterval) {
     setBusy(true)
-    const { data } = await supabase.auth.getSession()
-    const response = await fetch(`/api/${endpoint}`, { method: "POST", headers: { Authorization: `Bearer ${data.session?.access_token}` } })
-    const body = await response.json()
-    setBusy(false)
-    if (body.url) window.location.assign(body.url)
-    else setMessage(body.error ?? "Billing could not be opened.")
+    try { await openBilling(endpoint, { interval, returnPath: "/dashboard" }) }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Billing could not be opened."); setBusy(false) }
   }
 
   return (
@@ -73,7 +78,9 @@ export default function Dashboard() {
         <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-6">
           <div className="flex items-center justify-between"><span className="text-slate-400">Current plan</span><span className="rounded-full bg-cyan-400 px-3 py-1 text-xs font-bold uppercase text-slate-950">{plan}</span></div>
           <p className="mt-5 text-2xl font-semibold">{limits.maximumFileSize / 1024 / 1024} MB per file</p><p className="mt-1 text-sm text-slate-400">{plan === "pro" ? "Unlimited saved projects, reports and Surface Compare." : "One saved project and basic conversions."}</p>
-          <button disabled={busy} onClick={() => void billing(plan === "pro" ? "customer-portal" : "create-checkout")} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"><Zap size={17}/>{plan === "pro" ? "Manage billing" : "Upgrade to Pro"}</button>
+          {plan === "pro"
+            ? <button disabled={busy} onClick={() => void billing("customer-portal")} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"><Zap size={17}/>Manage billing</button>
+            : <div className="mt-6 grid gap-2">{(Object.keys(proPrices) as BillingInterval[]).map((interval) => <button key={interval} disabled={busy} onClick={() => void billing("create-checkout", interval)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"><Zap size={17}/>Pro {proPrices[interval].price}/{proPrices[interval].per}{proPrices[interval].note ? ` · ${proPrices[interval].note}` : ""}</button>)}<p className="text-center text-xs text-slate-400">{TRIAL_DAYS}-day free trial for new subscribers. Cancel any time.</p></div>}
         </div>
         <form onSubmit={(event) => void createProject(event)} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
           <h2 className="flex items-center gap-2 text-xl font-semibold"><FolderPlus className="text-cyan-300"/> New project</h2><p className="mt-2 text-sm text-slate-400">Group LandXML, CSV/TXT files and future comparison results.</p>
