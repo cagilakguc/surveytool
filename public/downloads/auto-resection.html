@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -48,100 +48,100 @@
 </style>
 </head>
 <body>
-<header><h1>Auto Resection</h1><span>nokta adlarını ölçümden bulur · internetsiz çalışır</span></header>
+<header><h1>Auto Resection</h1><span>find control point names by measuring · works offline</span></header>
 <main>
 
 <section>
-  <h2>1 · Kontrol noktaları</h2>
+  <h2>1 · Control points</h2>
   <div class="row">
-    <div><label>Dosya (CSV / TXT)</label><input type="file" id="ctrlFile" accept=".csv,.txt,.dat,text/plain"></div>
+    <div><label>File (CSV / TXT)</label><input type="file" id="ctrlFile" accept=".csv,.txt,.dat,text/plain"></div>
   </div>
-  <details style="margin-top:6px"><summary>…veya metin yapıştır</summary>
+  <details style="margin-top:6px"><summary>…or paste text</summary>
     <textarea id="ctrlText" placeholder="P101,5912345.123,1745678.456,112.54"></textarea>
-    <button class="sm" id="ctrlPasteBtn" style="margin-top:6px">Yapıştırılanı yükle</button>
+    <button class="sm" id="ctrlPasteBtn" style="margin-top:6px">Load pasted text</button>
   </details>
   <div id="ctrlMap" class="hidden" style="margin-top:8px">
     <div class="grid4">
-      <div><label>Ad</label><select id="cName"></select></div>
-      <div><label>Kuzey (N / X)</label><select id="cN"></select></div>
-      <div><label>Doğu (E / Y)</label><select id="cE"></select></div>
-      <div><label>Kot (Z)</label><select id="cZ"></select></div>
+      <div><label>Name</label><select id="cName"></select></div>
+      <div><label>North (N / X)</label><select id="cN"></select></div>
+      <div><label>East (E / Y)</label><select id="cE"></select></div>
+      <div><label>Height (Z)</label><select id="cZ"></select></div>
     </div>
     <div class="preview" id="ctrlPrev"></div>
   </div>
-  <div id="ctrlStatus" class="note" style="margin-top:6px">Kontrol listesi yüklenmedi.</div>
+  <div id="ctrlStatus" class="note" style="margin-top:6px">No control list loaded.</div>
 </section>
 
 <section>
-  <h2>2 · Ölçümler</h2>
-  <div class="tabs"><button id="tabRaw" class="on">Elle (HA / VA / SD)</button><button id="tabLoc">Dosyadan (yerel koord.)</button></div>
+  <h2>2 · Observations</h2>
+  <div class="tabs"><button id="tabRaw" class="on">Manual (HA / VA / SD)</button><button id="tabLoc">From file (local coords)</button></div>
 
   <div id="rawPane">
     <div class="row">
-      <div><label>Alet yüksekliği (m)</label><input id="hi" inputmode="decimal" placeholder="0.000"></div>
-      <div><label>Prizma yüksekliği (m)</label><input id="htDef" inputmode="decimal" placeholder="0.000"></div>
+      <div><label>Instrument height (m)</label><input id="hi" inputmode="decimal" placeholder="0.000"></div>
+      <div><label>Target height (m)</label><input id="htDef" inputmode="decimal" placeholder="0.000"></div>
     </div>
     <div id="measList" style="margin-top:10px"></div>
-    <div class="row"><button class="pri" id="addMeas">+ Ölçüm ekle</button><button id="clrMeas">Tümünü temizle</button></div>
-    <p class="note">Hedefleri Access'te geçici istasyondan (keyfi koordinat ve yön) mesafeli ölç, ekrandaki HA, VA (zenit) ve SD değerlerini buraya gir.</p>
+    <div class="row"><button class="pri" id="addMeas">+ Add observation</button><button id="clrMeas">Clear all</button></div>
+    <p class="note">Measure the targets with distance from a temporary station in your field software (any coordinates and orientation), then enter the HA, VA (zenith) and SD shown on screen.</p>
   </div>
 
   <div id="locPane" class="hidden">
-    <div><label>Access'ten dışa aktarılan noktalar (geçici istasyondan ölçülmüş)</label><input type="file" id="locFile" accept=".csv,.txt,.dat,text/plain"></div>
-    <details style="margin-top:6px"><summary>…veya metin yapıştır</summary>
+    <div><label>Points exported from your field software (measured from the temporary station)</label><input type="file" id="locFile" accept=".csv,.txt,.dat,text/plain"></div>
+    <details style="margin-top:6px"><summary>…or paste text</summary>
       <textarea id="locText"></textarea>
-      <button class="sm" id="locPasteBtn" style="margin-top:6px">Yapıştırılanı yükle</button>
+      <button class="sm" id="locPasteBtn" style="margin-top:6px">Load pasted text</button>
     </details>
     <div id="locMap" class="hidden" style="margin-top:8px">
       <div class="grid4">
-        <div><label>Ad</label><select id="lName"></select></div>
-        <div><label>Kuzey (N / X)</label><select id="lN"></select></div>
-        <div><label>Doğu (E / Y)</label><select id="lE"></select></div>
-        <div><label>Kot (Z)</label><select id="lZ"></select></div>
+        <div><label>Name</label><select id="lName"></select></div>
+        <div><label>North (N / X)</label><select id="lN"></select></div>
+        <div><label>East (E / Y)</label><select id="lE"></select></div>
+        <div><label>Height (Z)</label><select id="lZ"></select></div>
       </div>
       <div class="preview" id="locPrev"></div>
     </div>
-    <p class="note" style="margin-top:8px">Geçici istasyonun Access'e girdiğin koordinatları:</p>
+    <p class="note" style="margin-top:8px">Coordinates you entered for the temporary station:</p>
     <div class="grid4">
-      <div><label>Kuzey</label><input id="tN" inputmode="decimal" value="0"></div>
-      <div><label>Doğu</label><input id="tE" inputmode="decimal" value="0"></div>
-      <div><label>Kot</label><input id="tZ" inputmode="decimal" value="0"></div>
+      <div><label>North</label><input id="tN" inputmode="decimal" value="0"></div>
+      <div><label>East</label><input id="tE" inputmode="decimal" value="0"></div>
+      <div><label>Height</label><input id="tZ" inputmode="decimal" value="0"></div>
       <div></div>
     </div>
-    <div class="row" style="margin-top:8px"><div><label>Dahil edilecek noktalar (boş = hepsi, örn. 1-5,9)</label><input id="locSel" placeholder="hepsi"></div></div>
+    <div class="row" style="margin-top:8px"><div><label>Points to include (blank = all, e.g. 1-5,9)</label><input id="locSel" placeholder="all"></div></div>
     <div id="locStatus" class="note" style="margin-top:6px"></div>
   </div>
 </section>
 
 <section>
-  <h2>3 · Sonuç</h2>
-  <div id="result"><p class="note">En az 2, tercihen 3 veya daha fazla hedef ölçün.</p></div>
+  <h2>3 · Result</h2>
+  <div id="result"><p class="note">Measure at least 2 targets, preferably 3 or more.</p></div>
 </section>
 
 <section>
-  <details><summary>Ayarlar</summary>
+  <details><summary>Settings</summary>
     <div class="row" style="margin-top:8px">
-      <div><label>Açı birimi</label><select id="angUnit">
-        <option value="dms">Derece (ddd.mmss)</option>
-        <option value="deg">Derece (ondalık)</option>
-        <option value="gon">Grad / gon (400)</option>
+      <div><label>Angle unit</label><select id="angUnit">
+        <option value="dms">Degrees (ddd.mmss)</option>
+        <option value="deg">Degrees (decimal)</option>
+        <option value="gon">Gons (400)</option>
       </select></div>
-      <div><label>Ölçek faktörü (yerden grid'e)</label><input id="gridScale" inputmode="decimal" value="1"></div>
+      <div><label>Scale factor (ground to grid)</label><input id="gridScale" inputmode="decimal" value="1"></div>
     </div>
     <div class="row" style="margin-top:8px">
-      <div><label>Konum toleransı (m)</label><input id="tol" inputmode="decimal" value="0.03"></div>
-      <div><label>+ mesafeye bağlı (ppm)</label><input id="ppm" inputmode="decimal" value="50"></div>
-      <div><label>Kot toleransı (m)</label><input id="tolZ" inputmode="decimal" value="0.10"></div>
+      <div><label>Position tolerance (m)</label><input id="tol" inputmode="decimal" value="0.03"></div>
+      <div><label>+ distance-dependent (ppm)</label><input id="ppm" inputmode="decimal" value="50"></div>
+      <div><label>Height tolerance (m)</label><input id="tolZ" inputmode="decimal" value="0.10"></div>
     </div>
     <div style="margin-top:8px">
-      <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="useZ" style="width:auto" checked> Kot farklarını eşleştirmede kullan (kontrolde Z varsa)</label>
-      <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:6px"><input type="checkbox" id="freeScale" style="width:auto"> Ölçeği de hesapla (Helmert)</label>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="useZ" style="width:auto" checked> Use height differences for matching (when control has Z)</label>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:6px"><input type="checkbox" id="freeScale" style="width:auto"> Also solve scale (Helmert)</label>
     </div>
-    <p class="note">Kısa mesafeler için yer eğriliği ve kırılma ihmal edilir. Eşleşme bulunamıyorsa toleransı biraz artırın; çok çözüm çıkıyorsa düşürün veya hedef ekleyin.</p>
+    <p class="note">Earth curvature and refraction are ignored (short distances). If no match is found, increase the tolerance slightly; if there are many solutions, reduce it or add a target.</p>
   </details>
 </section>
 
-<p class="note" style="text-align:center">Tüm hesap bu cihazda yapılır; veriler yalnızca bu tarayıcıda saklanır.</p>
+<p class="note" style="text-align:center">All calculations run on this device; data is stored only in this browser.</p>
 </main>
 
 <script id="core">
@@ -276,8 +276,8 @@ var Core = (function(){
   // meas: [{label,x,y,dz}] ; ctrl: [{name,e,n,z}]
   function solve(meas, ctrl, o){
     var n = meas.length;
-    if (n < 2) return { error: 'En az 2 ölçüm gerekli.' };
-    if (!ctrl.length) return { error: 'Kontrol listesi boş.' };
+    if (n < 2) return { error: 'At least 2 observations are required.' };
+    if (!ctrl.length) return { error: 'The control list is empty.' };
     var tolAt = function(d){ return o.tol + o.ppm*1e-6*d; };
     var maxHd = 0; meas.forEach(function(m){ maxHd = Math.max(maxHd, Math.hypot(m.x, m.y)); });
     var rMax = tolAt(maxHd) * (o.freeScale ? 3 : 1.5);
@@ -288,7 +288,7 @@ var Core = (function(){
     for (var i=0;i<n;i++) for (var j=i+1;j<n;j++) pairs.push({ i:i, j:j, d: Math.hypot(meas[i].x-meas[j].x, meas[i].y-meas[j].y) });
     pairs.sort(function(a,b){ return b.d - a.d; });
     var anchors = pairs.filter(function(p){ return p.d > 0.5; }).slice(0, n >= 4 ? 5 : pairs.length);
-    if (!anchors.length) return { error: 'Hedefler birbirine çok yakın.' };
+    if (!anchors.length) return { error: 'The targets are too close together.' };
 
     var order = ctrl.map(function(_, k){ return k; }).sort(function(a,b){ return ctrl[a].e - ctrl[b].e; });
     var hyps = new Map(), budget = 400000, capped = false;
@@ -411,7 +411,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     var first = tab.rows.find(function(r){ return r.length >= 3; }) || tab.rows[0] || [];
     ids.forEach(function(id, i){
       var sel = $(id), html = '';
-      if (optionalZ && i === 3) html += '<option value="-1">— yok —</option>';
+      if (optionalZ && i === 3) html += '<option value="-1">— none —</option>';
       for (var c=0;c<ncol;c++) html += '<option value="'+c+'">'+(c+1)+': '+(first[c] !== undefined ? esc(first[c].slice(0,14)) : '')+'</option>';
       sel.innerHTML = html;
       sel.value = String([cols.name, cols.n, cols.e, cols.z][i]);
@@ -419,7 +419,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   }
   function previewHtml(pts){
     if (!pts.length) return '';
-    var h = '<table><tr><th>Ad</th><th class="num">Kuzey</th><th class="num">Doğu</th><th class="num">Kot</th></tr>';
+    var h = '<table><tr><th>Name</th><th class="num">North</th><th class="num">East</th><th class="num">Height</th></tr>';
     pts.slice(0, 5).forEach(function(p){ h += '<tr><td>'+esc(p.name)+'</td><td class="num">'+f3(p.n)+'</td><td class="num">'+f3(p.e)+'</td><td class="num">'+f3(p.z)+'</td></tr>'; });
     return h + '</table>';
   }
@@ -437,7 +437,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     S.ctrlCols = { name:+$('cName').value, n:+$('cN').value, e:+$('cE').value, z:+$('cZ').value };
     ctrl = Core.extractPoints(ctrlTab, S.ctrlCols);
     $('ctrlPrev').innerHTML = previewHtml(ctrl);
-    $('ctrlStatus').innerHTML = ctrl.length ? '<b>'+ctrl.length+'</b> kontrol noktası yüklendi. Önizlemede Kuzey/Doğu sütunlarının doğru olduğunu kontrol edin.' : '<span style="color:var(--bad)">Geçerli nokta okunamadı — sütun seçimini kontrol edin.</span>';
+    $('ctrlStatus').innerHTML = ctrl.length ? '<b>'+ctrl.length+'</b> control points loaded. Check in the preview that North and East are the right columns.' : '<span style="color:var(--bad)">No valid points read — check the column selection.</span>';
     save(); compute();
   }
   ['cName','cN','cE','cZ'].forEach(function(id){ $(id).addEventListener('change', applyCtrlCols); });
@@ -484,12 +484,12 @@ if (typeof module !== 'undefined') module.exports = Core;
     var u = S.angUnit === 'gon' ? 'ᵍ' : '°';
     var h = '';
     S.meas.forEach(function(m, i){
-      h += '<div class="meas"><div class="hd"><span>Ölçüm '+(i+1)+'</span><button class="sm" data-del="'+i+'">Sil</button></div>'+
+      h += '<div class="meas"><div class="hd"><span>Obs '+(i+1)+'</span><button class="sm" data-del="'+i+'">Delete</button></div>'+
         '<div class="grid4">'+
         '<div><label>HA '+u+'</label><input inputmode="decimal" data-i="'+i+'" data-f="ha" value="'+esc(m.ha)+'"></div>'+
-        '<div><label>VA (zenit) '+u+'</label><input inputmode="decimal" data-i="'+i+'" data-f="va" value="'+esc(m.va)+'"></div>'+
+        '<div><label>VA (zenith) '+u+'</label><input inputmode="decimal" data-i="'+i+'" data-f="va" value="'+esc(m.va)+'"></div>'+
         '<div><label>SD (m)</label><input inputmode="decimal" data-i="'+i+'" data-f="sd" value="'+esc(m.sd)+'"></div>'+
-        '<div><label>Prizma y.</label><input inputmode="decimal" data-i="'+i+'" data-f="ht" value="'+esc(m.ht)+'" placeholder="'+esc(S.htDef || '0')+'"></div>'+
+        '<div><label>Target ht</label><input inputmode="decimal" data-i="'+i+'" data-f="ht" value="'+esc(m.ht)+'" placeholder="'+esc(S.htDef || '0')+'"></div>'+
         '</div></div>';
     });
     $('measList').innerHTML = h;
@@ -515,9 +515,9 @@ if (typeof module !== 'undefined') module.exports = Core;
   function confirmClear(){
     // two-tap confirm without browser dialogs
     var b = $('clrMeas');
-    if (Date.now() - clearArmed < 3000){ clearArmed = 0; b.textContent = 'Tümünü temizle'; return true; }
-    clearArmed = Date.now(); b.textContent = 'Emin misiniz? Tekrar dokunun';
-    setTimeout(function(){ b.textContent = 'Tümünü temizle'; }, 3000);
+    if (Date.now() - clearArmed < 3000){ clearArmed = 0; b.textContent = 'Clear all'; return true; }
+    clearArmed = Date.now(); b.textContent = 'Sure? Tap again';
+    setTimeout(function(){ b.textContent = 'Clear all'; }, 3000);
     return false;
   }
 
@@ -561,7 +561,7 @@ if (typeof module !== 'undefined') module.exports = Core;
         var ht = m.ht === '' ? htd : n0(m.ht, htd);
         if (!isFinite(ha) || !isFinite(va) || !isFinite(sd) || sd <= 0){ bad.push(i+1); return; }
         var L = Core.rawToLocal(ha, va, sd, hi, ht, scale);
-        L.label = 'Ölçüm ' + (i+1); out.push(L);
+        L.label = 'Obs ' + (i+1); out.push(L);
       });
     } else {
       var tN = n0(S.tN, 0), tE = n0(S.tE, 0), tZ = n0(S.tZ, 0);
@@ -571,7 +571,7 @@ if (typeof module !== 'undefined') module.exports = Core;
         if (sel && !sel[i+1] && !sel[+p.name]) return;
         out.push({ label: p.name, x: (p.e - tE) * scale, y: (p.n - tN) * scale, dz: p.z !== null ? p.z - tZ : 0 });
       });
-      $('locStatus').textContent = locPts.length ? out.length + ' nokta hesapta kullanılıyor.' : '';
+      $('locStatus').textContent = locPts.length ? out.length + ' points used in the solution.' : '';
     }
     return { meas: out, bad: bad };
   }
@@ -580,28 +580,28 @@ if (typeof module !== 'undefined') module.exports = Core;
     var R = $('result');
     var bm = buildMeas(), meas = bm.meas;
     var h = '';
-    if (bm.bad.length) h += '<div class="msg warn">Okunamayan değer: Ölçüm '+bm.bad.join(', ')+' (açı biçimi: '+$('angUnit').selectedOptions[0].text+')</div>';
-    if (!ctrl.length){ R.innerHTML = h + '<p class="note">Önce kontrol noktalarını yükleyin.</p>'; return; }
-    if (meas.length < 2){ R.innerHTML = h + '<p class="note">En az 2, tercihen 3 veya daha fazla hedef ölçün. ('+meas.length+' geçerli ölçüm)</p>'; return; }
+    if (bm.bad.length) h += '<div class="msg warn">Could not read: Obs '+bm.bad.join(', ')+' (angle format: '+$('angUnit').selectedOptions[0].text+')</div>';
+    if (!ctrl.length){ R.innerHTML = h + '<p class="note">Load the control points first.</p>'; return; }
+    if (meas.length < 2){ R.innerHTML = h + '<p class="note">Measure at least 2 targets, preferably 3 or more. ('+meas.length+' valid observations)</p>'; return; }
     var o = { tol: n0(S.tol, 0.03), ppm: n0(S.ppm, 50), tolZ: n0(S.tolZ, 0.10), useZ: S.useZ, freeScale: S.freeScale };
     var t0 = performance.now();
     var res = Core.solve(meas, ctrl, o);
     var ms = Math.round(performance.now() - t0);
     if (res.error){ R.innerHTML = h + '<div class="msg bad">'+esc(res.error)+'</div>'; return; }
-    if (!res.sols.length){ R.innerHTML = h + '<div class="msg bad">Eşleşme bulunamadı. Toleransı artırmayı, açı birimini, alet/prizma yüksekliğini ve kontrol sütunlarını kontrol edin. Kot verisi şüpheliyse "Kot farklarını kullan" seçeneğini kapatın.</div>'; return; }
+    if (!res.sols.length){ R.innerHTML = h + '<div class="msg bad">No match found. Try a larger tolerance, and check the angle unit, instrument/target heights and control columns. If the heights are doubtful, turn off "Use height differences".</div>'; return; }
 
     var best = res.sols[0], second = res.sols[1];
-    if (best.cnt < 3) h += '<div class="msg warn">Yalnızca '+best.cnt+' nokta eşleşti — bu doğrulanamaz. Bir hedef daha ölçün.</div>';
-    else if (second && second.cnt === best.cnt) h += '<div class="msg warn">Aynı sayıda noktayla eşleşen başka çözüm de var. Aşağıdaki alternatifleri kontrol edin veya bir hedef daha ölçün.</div>';
-    else h += '<div class="msg ok">'+best.cnt+' / '+res.n+' hedef eşleşti · konum RMS '+(best.rms*1000).toFixed(0)+' mm</div>';
-    if (res.capped) h += '<div class="msg warn">Kontrol listesi çok büyük; arama sınırlandı. Toleransı düşürmek sonucu hızlandırır.</div>';
+    if (best.cnt < 3) h += '<div class="msg warn">Only '+best.cnt+' points matched — this cannot be verified. Measure another target.</div>';
+    else if (second && second.cnt === best.cnt) h += '<div class="msg warn">Another solution matches the same number of points. Check the alternatives below or measure another target.</div>';
+    else h += '<div class="msg ok">'+best.cnt+' / '+res.n+' targets matched · position RMS '+(best.rms*1000).toFixed(0)+' mm</div>';
+    if (res.capped) h += '<div class="msg warn">The control list is very large, so the search was limited. A smaller tolerance speeds it up.</div>';
     h += solHtml(best, meas, true);
     if (res.sols.length > 1){
-      h += '<details style="margin-top:8px"><summary>Diğer olası çözümler ('+(res.total-1)+')</summary>';
+      h += '<details style="margin-top:8px"><summary>Other possible solutions ('+(res.total-1)+')</summary>';
       res.sols.slice(1).forEach(function(s){ h += '<div class="alt">'+solHtml(s, meas, false)+'</div>'; });
       h += '</details>';
     }
-    h += '<p class="note">Hesap süresi '+ms+' ms</p>';
+    h += '<p class="note">Computed in '+ms+' ms</p>';
     R.innerHTML = h;
   }
 
@@ -609,25 +609,25 @@ if (typeof module !== 'undefined') module.exports = Core;
     var h = '';
     var list = s.res.map(function(r){
       var m = meas[r.k];
-      return '<div class="'+(main?'match':'')+'">'+esc(m.label.replace('Ölçüm ','#'))+' → '+(r.c >= 0 ? '<span style="color:var(--acc)">'+esc(ctrl[r.c].name)+'</span>' : '<span style="color:var(--bad)">eşleşmedi</span>')+'</div>';
+      return '<div class="'+(main?'match':'')+'">'+esc(m.label.replace('Obs ','#'))+' → '+(r.c >= 0 ? '<span style="color:var(--acc)">'+esc(ctrl[r.c].name)+'</span>' : '<span style="color:var(--bad)">no match</span>')+'</div>';
     }).join('');
-    if (!main) h += '<div><b>'+s.cnt+' eşleşme</b> · RMS '+(s.rms*1000).toFixed(0)+' mm</div>';
+    if (!main) h += '<div><b>'+s.cnt+' matches</b> · RMS '+(s.rms*1000).toFixed(0)+' mm</div>';
     h += list;
     h += '<table style="margin-top:8px">'+
-      '<tr><td>İstasyon Kuzey</td><td class="num big">'+f3(s.T.Ns)+'</td></tr>'+
-      '<tr><td>İstasyon Doğu</td><td class="num big">'+f3(s.T.Es)+'</td></tr>'+
-      '<tr><td>İstasyon Kotu (zemin)</td><td class="num big">'+f3(s.Zs)+'</td></tr>'+
-      '<tr><td>Yön düzeltmesi (HA 0 → semt)</td><td class="num big">'+Core.fmtAngle(s.T.om, S.angUnit)+'</td></tr>'+
-      (S.freeScale ? '<tr><td>Ölçek</td><td class="num">'+s.T.s.toFixed(6)+' ('+((s.T.s-1)*1e6).toFixed(0)+' ppm)</td></tr>' : '')+
+      '<tr><td>Station North</td><td class="num big">'+f3(s.T.Ns)+'</td></tr>'+
+      '<tr><td>Station East</td><td class="num big">'+f3(s.T.Es)+'</td></tr>'+
+      '<tr><td>Station height (ground)</td><td class="num big">'+f3(s.Zs)+'</td></tr>'+
+      '<tr><td>Orientation correction (HA 0 → azimuth)</td><td class="num big">'+Core.fmtAngle(s.T.om, S.angUnit)+'</td></tr>'+
+      (S.freeScale ? '<tr><td>Scale</td><td class="num">'+s.T.s.toFixed(6)+' ('+((s.T.s-1)*1e6).toFixed(0)+' ppm)</td></tr>' : '')+
       '</table>';
     if (main){
-      h += '<table class="res" style="margin-top:8px"><tr><th>Ölçüm</th><th>Nokta</th><th class="num">ΔN</th><th class="num">ΔE</th><th class="num">ΔH</th><th class="num">Semt</th></tr>';
+      h += '<table class="res" style="margin-top:8px"><tr><th>Obs</th><th>Point</th><th class="num">ΔN</th><th class="num">ΔE</th><th class="num">ΔH</th><th class="num">Azimuth</th></tr>';
       s.res.forEach(function(r){
-        var m = meas[r.k], lb = m.label.replace('Ölçüm ','#');
-        if (r.c < 0){ h += '<tr><td>'+esc(lb)+'</td><td colspan="5" style="color:var(--bad)">eşleşmedi (bilinmeyen nokta ya da hatalı ölçüm)</td></tr>'; return; }
+        var m = meas[r.k], lb = m.label.replace('Obs ','#');
+        if (r.c < 0){ h += '<tr><td>'+esc(lb)+'</td><td colspan="5" style="color:var(--bad)">no match (unknown point or bad observation)</td></tr>'; return; }
         h += '<tr><td>'+esc(lb)+'</td><td>'+esc(ctrl[r.c].name)+'</td><td class="num">'+f3(r.dN)+'</td><td class="num">'+f3(r.dE)+'</td><td class="num">'+f3(r.dH)+'</td><td class="num">'+Core.fmtAngle(r.az, S.angUnit)+'</td></tr>';
       });
-      h += '</table><p class="note">Δ = kontrol − hesaplanan (m). Nokta adlarını Access\'te normal Resection\'a girerek kesin kurulumu yapın.</p>';
+      h += '</table><p class="note">Δ = control − computed (m). Enter the point names in a normal resection in your field software for the final setup.</p>';
     }
     return h;
   }
