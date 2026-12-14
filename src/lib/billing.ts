@@ -18,7 +18,7 @@ function inNewZealand() {
 
 const pricesByCurrency = {
   usd: { month: { price: "US$19", per: "month" }, year: { price: "US$190", per: "year", note: "2 months free" } },
-  nzd: { month: { price: "NZ$32", per: "month" }, year: { price: "NZ$320", per: "year", note: "2 months free" } },
+  nzd: { month: { price: "NZ$35", per: "month" }, year: { price: "NZ$350", per: "year", note: "2 months free" } },
 } satisfies Record<string, Record<BillingInterval, { price: string; per: string; note?: string }>>
 
 export const proPrices: Record<BillingInterval, { price: string; per: string; note?: string }> = inNewZealand() ? pricesByCurrency.nzd : pricesByCurrency.usd
