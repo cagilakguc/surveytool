@@ -8,7 +8,14 @@ export type PointDxfPoint = {
   elevation: number | null
   code: string
   valid: boolean
+  /** Overrides the layer taken from the code. */
+  layer?: string
 }
+
+export type DxfVertex = { easting: number; northing: number; elevation: number | null }
+export type DxfLinework =
+  | { kind: "polyline"; layer: string; vertices: DxfVertex[]; closed: boolean }
+  | { kind: "circle"; layer: string; centre: DxfVertex; radius: number }
 
 function sanitizeLayerName(code: string) {
   const cleaned = code
@@ -30,7 +37,7 @@ function getPointLayer(
   settings: DxfSettings,
 ) {
   if (settings.layerByCode && point.code.trim()) {
-    return sanitizeLayerName(point.code)
+    return sanitizeLayerName(point.layer ?? point.code)
   }
 
   return "SURVEY_POINTS"
@@ -39,7 +46,7 @@ function getPointLayer(
 export function createPointDxf(
   points: PointDxfPoint[],
   settings: DxfSettings,
-  options: { metres?: boolean; flatten?: boolean } = {},
+  options: { metres?: boolean; flatten?: boolean; linework?: DxfLinework[] } = {},
 ) {
   const validPoints = points.filter((point) => point.valid)
 
@@ -49,6 +56,7 @@ export function createPointDxf(
       ...validPoints.map((point) =>
         getPointLayer(point, settings),
       ),
+      ...(options.linework ?? []).map((item) => sanitizeLayerName(item.layer)),
     ]),
   )
 
@@ -164,6 +172,33 @@ export function createPointDxf(
 
   add(0, "SECTION")
   add(2, "ENTITIES")
+
+  const entity = (type: string, layer: string, subclass?: string, owner = "20") => {
+    const own = options.metres ? handle() : ""
+    add(0, type)
+    if (options.metres) { add(5, own); add(330, owner); add(100, "AcDbEntity") }
+    add(8, layer)
+    if (options.metres && subclass) add(100, subclass)
+    return own
+  }
+  for (const item of options.linework ?? []) {
+    const layer = sanitizeLayerName(item.layer)
+    const height = (vertex: DxfVertex) => options.flatten ? 0 : vertex.elevation ?? 0
+    const place = (vertex: DxfVertex, z = height(vertex)) => { add(10, vertex.easting); add(20, vertex.northing); add(30, z) }
+    if (item.kind === "circle") {
+      entity("CIRCLE", layer, "AcDbCircle"); place(item.centre); add(40, item.radius)
+      continue
+    }
+    // Old-style 3D polylines are the widest-supported way to keep a height on every vertex.
+    const owner = entity("POLYLINE", layer, "AcDb3dPolyline")
+    add(66, 1); add(10, 0); add(20, 0); add(30, 0); add(70, item.closed ? 9 : 8)
+    for (const vertex of item.vertices) {
+      entity("VERTEX", layer, "AcDbVertex", owner)
+      if (options.metres) add(100, "AcDb3dPolylineVertex")
+      place(vertex); add(70, 32)
+    }
+    entity("SEQEND", layer, undefined, owner)
+  }
 
   validPoints.forEach((point) => {
     const layer = getPointLayer(point, settings)

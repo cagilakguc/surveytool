@@ -12,6 +12,7 @@ export const usageTools = [
   "surface_compare",
   "pavement",
   "levelling",
+  "auto_linework",
 ] as const;
 export const usageActions = [
   "import_complete",

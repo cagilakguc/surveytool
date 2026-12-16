@@ -28,6 +28,7 @@
     "test:tin-boundaries": "node --import tsx scripts/validate-tin-boundaries.mjs",
     "test:pavement-thickness": "node --import tsx scripts/validate-pavement-thickness.mjs",
     "test:pavement-slopes": "node --import tsx scripts/validate-pavement-slopes.mjs",
+    "test:linework": "node --import tsx scripts/validate-auto-linework.mjs",
     "test:jxl": "node --import tsx scripts/validate-jobxml.mjs",
     "test:dbx": "node --import tsx scripts/validate-dbx.mjs",
     "test:network": "node --import tsx scripts/validate-network-adjustment.mjs",
