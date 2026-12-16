@@ -24,16 +24,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    if (event.type.startsWith("customer.subscription.")) {
+    if (event.livemode !== (process.env.VERCEL_ENV === "production")) return res.status(400).end()
+    if (["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "customer.subscription.paused", "customer.subscription.resumed"].includes(event.type)) {
       const { supabase } = clients
-      const subscription = event.data.object as Stripe.Subscription
+      // Re-read current state so delayed events cannot revive a cancelled subscription.
+      const subscription = await clients.stripe.subscriptions.retrieve((event.data.object as Stripe.Subscription).id)
+      const prices = [process.env.STRIPE_PRO_MONTHLY_PRICE_ID ?? process.env.STRIPE_PRO_PRICE_ID, process.env.STRIPE_PRO_YEARLY_PRICE_ID]
+      if (!subscription.items.data.some(item => item.price.id && prices.includes(item.price.id))) {
+        return res.status(200).json({ received: true, ignored: "other product" })
+      }
       const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
       let userId: string | undefined = subscription.metadata.user_id
       if (!userId) { const { data } = await supabase.from("profiles").select("id").eq("stripe_customer_id", customerId).maybeSingle(); userId = data?.id }
       if (!userId) return res.status(200).json({ received: true, ignored: "unknown customer" })
 
       // Ignore late events about an old subscription when the account already has a different, current one.
-      const { data: stored } = await supabase.from("subscriptions").select("stripe_subscription_id, status").eq("user_id", userId).maybeSingle()
+      const { data: stored, error: lookupError } = await supabase.from("subscriptions").select("stripe_subscription_id, status").eq("user_id", userId).maybeSingle()
+      if (lookupError) throw lookupError
       const isPro = PRO_STATUSES.includes(subscription.status)
       if (stored && stored.stripe_subscription_id !== subscription.id && PRO_STATUSES.includes(stored.status) && !isPro) {
         return res.status(200).json({ received: true, ignored: "stale subscription" })

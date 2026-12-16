@@ -21,7 +21,8 @@ const pricesByCurrency = {
   nzd: { month: { price: "NZ$35", per: "month" }, year: { price: "NZ$350", per: "year", note: "2 months free" } },
 } satisfies Record<string, Record<BillingInterval, { price: string; per: string; note?: string }>>
 
-export const proPrices: Record<BillingInterval, { price: string; per: string; note?: string }> = inNewZealand() ? pricesByCurrency.nzd : pricesByCurrency.usd
+const currency = inNewZealand() ? "nzd" : "usd"
+export const proPrices: Record<BillingInterval, { price: string; per: string; note?: string }> = pricesByCurrency[currency]
 
 /** Opens Stripe Checkout (new subscribers) or the Stripe billing portal (existing subscribers). */
 export async function openBilling(endpoint: "create-checkout" | "customer-portal", options: { interval?: BillingInterval; returnPath?: string } = {}) {
@@ -31,7 +32,7 @@ export async function openBilling(endpoint: "create-checkout" | "customer-portal
   const response = await fetch(`/api/${endpoint}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(options),
+    body: JSON.stringify({ ...options, currency }),
   })
   const body = await response.json().catch(() => ({})) as { url?: string; error?: string }
   if (!body.url) throw new Error(body.error ?? "Billing could not be opened.")

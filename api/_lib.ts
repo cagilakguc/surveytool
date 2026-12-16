@@ -11,6 +11,13 @@ export function serverClients() {
   const key = process.env.SUPABASE_SECRET_KEY
   const stripeKey = process.env.STRIPE_SECRET_KEY
   if (!url || !key || !stripeKey) throw new HttpError(503, "Billing is not set up yet. Please try again later.")
+  if (process.env.VERCEL_ENV !== "production") {
+    if (!/^(sk|rk)_test_/.test(stripeKey) || url !== process.env.BILLING_SANDBOX_SUPABASE_URL || url !== process.env.VITE_SUPABASE_URL) {
+      throw new HttpError(503, "Preview billing requires Stripe test credentials and a dedicated sandbox database.")
+    }
+  } else if (!/^(sk|rk)_live_/.test(stripeKey)) {
+    throw new HttpError(503, "Test billing is unavailable in production.")
+  }
   return { supabase: createClient(url, key, { auth: { persistSession: false } }), stripe: new Stripe(stripeKey) }
 }
 
@@ -25,7 +32,12 @@ export async function authenticatedUser(req: VercelRequest) {
 
 export function siteOrigin(req: VercelRequest) {
   const host = req.headers.host
-  return host?.endsWith("surveytool.io") ? `https://${host}` : "https://www.surveytool.io"
+  if (process.env.VERCEL_ENV !== "production") {
+    const preview = process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL
+    if (!preview) return "http://localhost:3000"
+    return `https://${preview}`
+  }
+  return (host === "surveytool.io" || host === "www.surveytool.io") ? `https://${host}` : "https://www.surveytool.io"
 }
 
 /** Only allow same-site paths such as "/tools/levelling", never "//evil.com" or full URLs. */
