@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import {
   gisMappingError,
   type GisColumnMapping,
@@ -36,6 +37,7 @@ export default function GisColumnMapper({
   onHeader,
   onApply,
 }: Props) {
+  const tr = useTranslation()
   const firstData = hasHeader ? 1 : 0;
   const error = gisMappingError(mapping, table.columnCount);
   const columns = Array.from(
@@ -55,12 +57,12 @@ export default function GisColumnMapper({
     <section className="mt-6 rounded-3xl border border-cyan-400/20 bg-cyan-400/5 p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold">Choose point columns</h2>
+          <h2 className="text-xl font-semibold">{tr("Choose point columns")}</h2>
           <p className="mt-2 break-all text-sm text-slate-300">{table.name}</p>
           <p className="mt-1 text-xs text-slate-400">
             {table.delimiterLabel} ·{" "}
-            {(table.rows.length - firstData).toLocaleString()} data rows ·{" "}
-            {table.columnCount} columns
+            {(table.rows.length - firstData).toLocaleString()} {tr("data rows ·")}{" "}
+            {table.columnCount} {tr("columns")}
           </p>
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-300">
@@ -71,22 +73,19 @@ export default function GisColumnMapper({
             onChange={(event) => onHeader(event.target.checked)}
             className="accent-cyan-400"
           />
-          First row contains headings
+          {tr("First row contains headings")}
         </label>
       </div>
       <p className="mt-4 text-sm leading-6 text-slate-400">
-        Match your file's columns before importing. Recognised headers are
-        suggested automatically; headerless files need your selection.
-        Elevation, point ID and feature code are optional. The input CRS above
-        defines the coordinate units.
+        {tr("Match your file's columns before importing. Recognised headers are suggested automatically; headerless files need your selection. Elevation, point ID and feature code are optional. The input CRS above defines the coordinate units.")}
       </p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {fields.map((field) => (
           <label key={field.key} className="min-w-0 text-sm text-slate-300">
             <span className="mb-2 block">
-              {field.label}
+              {tr(field.label)}
               {field.optional && (
-                <span className="ml-2 text-xs text-slate-500">Optional</span>
+                <span className="ml-2 text-xs text-slate-500">{tr("Optional")}</span>
               )}
             </span>
             <select
@@ -110,8 +109,8 @@ export default function GisColumnMapper({
                     ? "Not included — Z = 0"
                     : field.key === "id"
                       ? "Not included — generate point IDs"
-                      : "Not included"
-                  : "Choose a column"}
+                      : tr("Not included")
+                  : tr("Choose a column")}
               </option>
               {columns.map((index) => (
                 <option key={index} value={index}>
@@ -128,8 +127,8 @@ export default function GisColumnMapper({
       <div className="mt-5 overflow-x-auto rounded-xl border border-white/10">
         <table className="min-w-full text-left text-xs">
           <caption className="px-4 py-3 text-left font-semibold text-slate-300">
-            Source preview · first{" "}
-            {Math.min(5, Math.max(0, table.rows.length - firstData))} data rows
+            {tr("Source preview · first")}{" "}
+            {Math.min(5, Math.max(0, table.rows.length - firstData))} {tr("data rows")}
           </caption>
           <thead className="bg-slate-950/60 text-slate-400">
             <tr>
@@ -180,12 +179,12 @@ export default function GisColumnMapper({
           onClick={onApply}
           className="rounded-full bg-cyan-400 px-6 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40"
         >
-          {applied ? "Reapply column mapping" : "Apply column mapping"}
+          {applied ? tr("Reapply column mapping") : tr("Apply column mapping")}
         </button>
         <p role="status" className="text-xs text-slate-400">
           {applied
-            ? "Mapping applied to the preview and export. Changing a selection requires applying it again."
-            : "Preview and export start after you confirm the column mapping."}
+            ? tr("Mapping applied to the preview and export. Changing a selection requires applying it again.")
+            : tr("Preview and export start after you confirm the column mapping.")}
         </p>
       </div>
     </section>

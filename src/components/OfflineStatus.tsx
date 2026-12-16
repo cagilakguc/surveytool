@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -20,6 +21,7 @@ function useConnection() {
 }
 
 export function OfflineNotice() {
+  const tr = useTranslation()
   const online = useConnection();
   if (online) return null;
   return (
@@ -27,20 +29,19 @@ export function OfflineNotice() {
       role="status"
       className="fixed bottom-4 left-4 z-50 max-w-[min(340px,calc(100vw-90px))] rounded-2xl border border-amber-300/30 bg-slate-950/95 px-4 py-3 text-xs text-amber-100 shadow-xl"
     >
-      <strong>You’re offline.</strong> Saved survey data and local calculations
-      remain available. Background maps, sign-in and cloud services need a
-      connection.
+      <strong>{tr("You’re offline.")}</strong> {tr("Saved survey data and local calculations remain available. Background maps, sign-in and cloud services need a connection.")}
       <Link
         to="/projects"
         className="mt-2 block font-semibold text-cyan-200 underline"
       >
-        Open saved projects →
+        {tr("Open saved projects →")}
       </Link>
     </aside>
   );
 }
 
 export default function OfflineStatus() {
+  const tr = useTranslation()
   const online = useConnection(),
     [availability, setAvailability] = useState({
       ready: false,
@@ -75,26 +76,26 @@ export default function OfflineStatus() {
         <div>
           <p className="text-sm font-semibold text-cyan-100">
             {checking
-              ? "Checking offline availability…"
+              ? tr("Checking offline availability…")
               : availability.ready
-                ? "App ready for offline use"
+                ? tr("App ready for offline use")
                 : availability.updateReady
-                  ? "App update ready"
-                  : "Prepare before going offline"}
+                  ? tr("App update ready")
+                  : tr("Prepare before going offline")}
           </p>
           <p className="mt-2 max-w-3xl text-xs leading-6 text-slate-400">
             {availability.updateReady
-              ? "Save your work, close all SurveyTool windows, then reopen the app to use the latest offline version."
+              ? tr("Save your work, close all SurveyTool windows, then reopen the app to use the latest offline version.")
               : availability.ready
-                ? "The app, coordinate catalogue and report font are saved on this device. Your saved project data can be reopened and processed offline."
-                : "Open the app online once and allow it to finish loading. Keep a downloaded project file as a backup. If an update is ready, close all SurveyTool windows and reopen."}{" "}
-            Background maps and cloud services require internet.
+                ? tr("The app, coordinate catalogue and report font are saved on this device. Your saved project data can be reopened and processed offline.")
+                : tr("Open the app online once and allow it to finish loading. Keep a downloaded project file as a backup. If an update is ready, close all SurveyTool windows and reopen.")}{" "}
+            {tr("Background maps and cloud services require internet.")}
           </p>
         </div>
         <span
           className={`rounded-full px-3 py-1 text-xs ${online ? "bg-emerald-300/10 text-emerald-200" : "bg-amber-300/10 text-amber-200"}`}
         >
-          {online ? "Online" : "Offline"}
+          {online ? tr("Online") : tr("Offline")}
         </span>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -103,7 +104,7 @@ export default function OfflineStatus() {
           onClick={() => void check()}
           className="min-h-11 rounded-xl border border-white/15 px-4 py-2 text-xs disabled:opacity-40"
         >
-          Check readiness
+          {tr("Check readiness")}
         </button>
         <button
           disabled={persistent}
@@ -111,12 +112,11 @@ export default function OfflineStatus() {
           className="min-h-11 rounded-xl border border-white/15 px-4 py-2 text-xs disabled:opacity-40"
         >
           {persistent
-            ? "Persistent storage granted"
-            : "Request persistent storage"}
+            ? tr("Persistent storage granted")
+            : tr("Request persistent storage")}
         </button>
         <p className="text-xs text-slate-500">
-          Browser storage can still be removed by clearing site data. Keep a
-          project backup.
+          {tr("Browser storage can still be removed by clearing site data. Keep a project backup.")}
         </p>
       </div>
     </section>

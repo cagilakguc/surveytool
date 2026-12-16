@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -48,6 +49,7 @@ const format = (value: number | null, digits = 3) =>
     ? "—"
     : Number(value.toFixed(digits)).toFixed(digits);
 function Plan({ result }: { result: CheckResult }) {
+  const tr = useTranslation()
   const data = useMemo(() => {
     const points = result.rows.filter(
       (r) => Number.isFinite(r.easting) && Number.isFinite(r.northing),
@@ -80,11 +82,11 @@ function Plan({ result }: { result: CheckResult }) {
       <svg
         viewBox="0 0 1000 450"
         role="img"
-        aria-label="Coloured as-built results in the design grid"
+        aria-label={tr("Coloured as-built results in the design grid")}
         className="w-full rounded-xl bg-slate-950"
       >
         <text x="24" y="22" fill="#94a3b8" fontSize="13">
-          N ↑ · E →
+          {tr("N ↑ · E →")}
         </text>
         {data.points.map((p, i) => (
           <circle
@@ -101,9 +103,8 @@ function Plan({ result }: { result: CheckResult }) {
         ))}
       </svg>
       <p className="mt-2 text-xs text-slate-400">
-        Plan preview: {data.points.length.toLocaleString()} of{" "}
-        {data.total.toLocaleString()} points. Checks and CSV include all
-        results.
+        {tr("Plan preview:")} {data.points.length.toLocaleString()} of{" "}
+        {data.total.toLocaleString()} {tr("points. Checks and CSV include all results.")}
       </p>
     </div>
   );
@@ -164,6 +165,7 @@ function demo() {
   return { document, inputs };
 }
 export default function AsBuiltCheck() {
+  const tr = useTranslation()
   const [document, setDocument] = useState<LandXmlDocument | null>(null);
   const [inputs, setInputs] = useState<CheckInput[]>([]);
   const [surfaceIndex, setSurfaceIndex] = useState(0);
@@ -628,23 +630,21 @@ export default function AsBuiltCheck() {
   return (
     <div className="relative z-10 mx-auto min-h-screen max-w-7xl px-5 py-16 md:px-8">
       <PageSeo
-        title="As-built vs Design Surface Check | SurveyTool.io"
-        description="Compare measured CSV, TXT and DXF points against a LandXML design TIN, apply tolerances and download PDF, Excel and CSV conformance reports."
+        title={tr("As-built vs Design Surface Check | SurveyTool.io")}
+        description={tr("Compare measured CSV, TXT and DXF points against a LandXML design TIN, apply tolerances and download PDF, Excel and CSV conformance reports.")}
         canonicalUrl="https://www.surveytool.io/tools/as-built-check"
       />
       <Link to="/" className="text-sm text-cyan-300">
         ← SurveyTool
       </Link>
       <p className="mt-7 text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">
-        Survey checks
+        {tr("Survey checks")}
       </p>
       <h1 className="mt-3 text-4xl font-bold md:text-5xl">
-        As-built vs Design
+        {tr("As-built vs Design")}
       </h1>
       <p className="mt-4 max-w-3xl leading-7 text-slate-400">
-        Check every measured point against the design TIN. See high, low and
-        passing levels, flag points outside the surface, and export a traceable
-        report.
+        {tr("Check every measured point against the design TIN. See high, low and passing levels, flag points outside the surface, and export a traceable report.")}
       </p>
       <ProjectPanel
         tool="asbuilt"
@@ -659,7 +659,7 @@ export default function AsBuiltCheck() {
           onClick={() => designFile.current?.click()}
           className="rounded-full bg-cyan-300 px-5 py-3 text-sm font-semibold text-slate-950"
         >
-          {reading ? `Reading… ${progress}%` : "1. Upload design surface (.xml)"}
+          {reading ? `Reading… ${progress}%` : tr("1. Upload design surface (.xml)")}
         </button>
         <button
           type="button"
@@ -667,7 +667,7 @@ export default function AsBuiltCheck() {
           onClick={() => pointFiles.current?.click()}
           className="rounded-full border border-white/20 px-5 py-3 text-sm"
         >
-          2. Add measured points
+          {tr("2. Add measured points")}
         </button>
         <button
           type="button"
@@ -687,7 +687,7 @@ export default function AsBuiltCheck() {
           }}
           className="rounded-full border border-white/20 px-5 py-3 text-sm text-cyan-200"
         >
-          Load demo
+          {tr("Load demo")}
         </button>
       </div>
       <input
@@ -723,7 +723,7 @@ export default function AsBuiltCheck() {
               onClick={() => setAttempt((n) => n + 1)}
               className="ml-3 underline"
             >
-              Retry catalogue
+              {tr("Retry catalogue")}
             </button>
           )}
         </div>
@@ -734,26 +734,26 @@ export default function AsBuiltCheck() {
       >
         <section className="rounded-3xl border border-white/10 bg-white/5 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">Design surface and coordinates</h2>
+            <h2 className="text-lg font-semibold">{tr("Design surface and coordinates")}</h2>
             <button
               type="button"
               onClick={() => designFile.current?.click()}
               className="rounded-full bg-cyan-300 px-4 py-2.5 text-sm font-semibold text-slate-950"
             >
-              {document ? "Replace design surface" : "Upload design surface"}
+              {document ? tr("Replace design surface") : tr("Upload design surface")}
             </button>
           </div>
           <p className="mt-1 text-xs text-slate-400">
             {document
               ? `${document.fileName} · ${document.surfaces.length} surfaces · ${surface?.faces.length.toLocaleString() ?? 0} faces`
-              : "Upload a LandXML (.xml or .landxml) file containing your design TIN. Its surfaces will appear in the list below."}
+              : tr("Upload a LandXML (.xml or .landxml) file containing your design TIN. Its surfaces will appear in the list below.")}
           </p>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <div className="space-y-4">
               <label className="block text-xs text-slate-300">
-                Design surface
+                {tr("Design surface")}
                 <select
-                  aria-label="Design surface"
+                  aria-label={tr("Design surface")}
                   disabled={!document?.surfaces.length}
                   value={surfaceIndex}
                   onChange={(event) =>
@@ -761,7 +761,7 @@ export default function AsBuiltCheck() {
                   }
                   className={`${field} mt-1`}
                 >
-                  {!document && <option value={0}>Upload the design XML first</option>}
+                  {!document && <option value={0}>{tr("Upload the design XML first")}</option>}
                   {document?.surfaces.map((item, index) => (
                     <option key={index} value={index}>
                       {item.name}
@@ -770,7 +770,7 @@ export default function AsBuiltCheck() {
                 </select>
               </label>
               <label className="block text-xs text-slate-300">
-                Design height units
+                {tr("Design height units")}
                 <select
                   value={designHeightUnit}
                   onChange={(event) => setDesignHeightUnit(event.target.value)}
@@ -783,14 +783,14 @@ export default function AsBuiltCheck() {
               </label>
             </div>
             <CrsPicker
-              label="Design"
+              label={tr("Design")}
               value={designCrs}
               onChange={setDesignCrs}
               catalogue={catalogue}
               loading={!catalogue.length && !catalogueError}
               allowLocal={false}
               showMapNote={false}
-              note="Use the actual projected grid of the design TIN. Metadata is read when available."
+              note={tr("Use the actual projected grid of the design TIN. Metadata is read when available.")}
             />
           </div>
         </section>
@@ -803,7 +803,7 @@ export default function AsBuiltCheck() {
               <div>
                 <h2 className="font-semibold">{input.layer.name}</h2>
                 <p className="mt-1 text-xs text-slate-400">
-                  {input.layer.points.length.toLocaleString()} measured points
+                  {input.layer.points.length.toLocaleString()} {tr("measured points")}
                 </p>
               </div>
               <button
@@ -813,13 +813,13 @@ export default function AsBuiltCheck() {
                 }
                 className="text-xs text-rose-200"
               >
-                Remove
+                {tr("Remove")}
               </button>
             </div>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <div>
                 <label className="block text-xs text-slate-300">
-                  Measured height units
+                  {tr("Measured height units")}
                   <select
                     value={input.heightUnit}
                     onChange={(event) =>
@@ -852,7 +852,7 @@ export default function AsBuiltCheck() {
                   }
                   className="mt-3 rounded-full border border-cyan-300/30 px-4 py-2 text-xs text-cyan-200 disabled:opacity-40"
                 >
-                  Use design CRS for this file
+                  {tr("Use design CRS for this file")}
                 </button>
                 {input.layer.warnings.map((warning, i) => (
                   <p key={i} className="mt-2 text-xs text-amber-200">
@@ -874,13 +874,13 @@ export default function AsBuiltCheck() {
                 loading={!catalogue.length && !catalogueError}
                 allowLocal={false}
                 showMapNote={false}
-                note="Choose this point file’s actual CRS. Supported horizontal reprojection is applied before sampling the design TIN."
+                note={tr("Choose this point file’s actual CRS. Supported horizontal reprojection is applied before sampling the design TIN.")}
               />
             </div>
           </section>
         ))}
         <section className="rounded-3xl border border-white/10 bg-white/5 p-5">
-          <h2 className="font-semibold">Tolerances and report details</h2>
+          <h2 className="font-semibold">{tr("Tolerances and report details")}</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               { label: "Lower tolerance (mm)", value: lower, set: setLower },
@@ -895,9 +895,9 @@ export default function AsBuiltCheck() {
               { label: "Surveyor", value: surveyor, set: setSurveyor },
             ].map((item) => (
               <label key={item.label} className="block text-xs text-slate-300">
-                {item.label}
+                {tr(item.label)}
                 <input
-                  aria-label={item.label}
+                  aria-label={tr(item.label)}
                   value={item.value}
                   onChange={(event) => item.set(event.target.value)}
                   maxLength={200}
@@ -907,7 +907,7 @@ export default function AsBuiltCheck() {
             ))}
           </div>
           <label className="mt-4 block text-xs text-slate-300">
-            Report notes
+            {tr("Report notes")}
             <textarea
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
@@ -923,15 +923,10 @@ export default function AsBuiltCheck() {
               onChange={(event) => setConfirmed(event.target.checked)}
               className="mt-1.5"
             />
-            I confirm the point files contain measured levels and all
-            design/measured heights use the common vertical datum stated above.
-            Height units are set separately; vertical datums are not
-            transformed.
+            {tr("I confirm the point files contain measured levels and all design/measured heights use the common vertical datum stated above. Height units are set separately; vertical datums are not transformed.")}
           </label>
           <p className="mt-3 text-xs text-slate-400">
-            Difference = measured RL − design RL. Lower and upper limits are
-            inclusive. Original TIN holes are retained; no nearest-point or
-            boundary extrapolation is used.
+            {tr("Difference = measured RL − design RL. Lower and upper limits are inclusive. Original TIN holes are retained; no nearest-point or boundary extrapolation is used.")}
           </p>
         </section>
       </fieldset>
@@ -943,8 +938,8 @@ export default function AsBuiltCheck() {
           className="rounded-full bg-cyan-300 px-6 py-3 text-sm font-bold text-slate-950 disabled:opacity-40"
         >
           {busy
-            ? `Checking… ${progress}%`
-            : `Check ${total.toLocaleString()} points`}
+            ? `${tr("Checking…")} ${progress}%`
+            : tr("Check {count} points").replace("{count}", total.toLocaleString())}
         </button>
         {busy && (
           <button
@@ -957,20 +952,20 @@ export default function AsBuiltCheck() {
             }}
             className="text-sm text-rose-200"
           >
-            Cancel check
+            {tr("Cancel check")}
           </button>
         )}
         <p className="text-xs text-slate-400">
-          Choose every file’s CRS and confirm the heights before running.
+          {tr("Choose every file’s CRS and confirm the heights before running.")}
         </p>
       </div>
       {result && (
         <section className="mt-10 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-semibold">Check results</h2>
+              <h2 className="text-2xl font-semibold">{tr("Check results")}</h2>
               <p className="mt-1 text-xs text-slate-400">
-                {result.rows.length.toLocaleString()} points checked ·{" "}
+                {result.rows.length.toLocaleString()} {tr("points checked ·")}{" "}
                 {new Date(calculatedAt).toLocaleString()}
               </p>
             </div>
@@ -997,10 +992,9 @@ export default function AsBuiltCheck() {
             ))}
           </div>
           <p className="text-sm text-slate-400">
-            Assessed points: mean {format(result.meanMm, 2)} mm · RMS{" "}
-            {format(result.rmsMm, 2)} mm · range {format(result.minimumMm, 2)}{" "}
-            to {format(result.maximumMm, 2)} mm. Outside, missing-level,
-            ambiguous and invalid points are unassessed.
+            {tr("Assessed points: mean")} {format(result.meanMm, 2)} {tr("mm · RMS")}{" "}
+            {format(result.rmsMm, 2)} {tr("mm · range")} {format(result.minimumMm, 2)}{" "}
+            {tr("to")} {format(result.maximumMm, 2)} {tr("mm. Outside, missing-level, ambiguous and invalid points are unassessed.")}
           </p>
           {result.warnings.map((warning, i) => (
             <p key={i} className="text-xs text-amber-200">
@@ -1009,9 +1003,9 @@ export default function AsBuiltCheck() {
           ))}
           <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-              <h3 className="font-semibold">Results map</h3>
+              <h3 className="font-semibold">{tr("Results map")}</h3>
               <label className="text-xs text-slate-300">
-                Background
+                {tr("Background")}
                 <select
                   value={basemap}
                   onChange={(event) =>
@@ -1019,16 +1013,16 @@ export default function AsBuiltCheck() {
                   }
                   className={`${field} mt-1`}
                 >
-                  <option value="street">Street map</option>
-                  <option value="aerial">Aerial / satellite</option>
-                  <option value="none">Design-grid plan</option>
+                  <option value="street">{tr("Street map")}</option>
+                  <option value="aerial">{tr("Aerial / satellite")}</option>
+                  <option value="none">{tr("Design-grid plan")}</option>
                 </select>
               </label>
             </div>
             {basemap !== "none" && crs && geometry ? (
               <Suspense
                 fallback={
-                  <p className="text-sm text-slate-400">Loading map…</p>
+                  <p className="text-sm text-slate-400">{tr("Loading map…")}</p>
                 }
               >
                 <SurveyMap
@@ -1047,9 +1041,9 @@ export default function AsBuiltCheck() {
           </div>
           <div className="flex items-center gap-3">
             <label className="text-sm">
-              Filter
+              {tr("Filter")}
               <select
-                aria-label="Result status filter"
+                aria-label={tr("Result status filter")}
                 value={filter}
                 onChange={(event) => {
                   setFilter(event.target.value);
@@ -1057,15 +1051,14 @@ export default function AsBuiltCheck() {
                 }}
                 className={`${field} ml-2 w-auto`}
               >
-                <option value="ALL">All results</option>
+                <option value="ALL">{tr("All results")}</option>
                 {statuses.map((status) => (
                   <option key={status}>{status}</option>
                 ))}
               </select>
             </label>
             <span className="text-xs text-slate-400">
-              {filtered.length.toLocaleString()} rows · exports always include
-              the full dataset
+              {filtered.length.toLocaleString()} {tr("rows · exports always include the full dataset")}
             </span>
           </div>
           <div className="overflow-x-auto rounded-2xl border border-white/10">
@@ -1119,10 +1112,10 @@ export default function AsBuiltCheck() {
               onClick={() => setPage((p) => p - 1)}
               className="disabled:opacity-30"
             >
-              Previous
+              {tr("Previous")}
             </button>
             <span>
-              Page {page + 1} / {Math.max(1, Math.ceil(filtered.length / 50))}
+              {tr("Page")} {page + 1} / {Math.max(1, Math.ceil(filtered.length / 50))}
             </span>
             <button
               type="button"
@@ -1130,12 +1123,11 @@ export default function AsBuiltCheck() {
               onClick={() => setPage((p) => p + 1)}
               className="disabled:opacity-30"
             >
-              Next
+              {tr("Next")}
             </button>
           </div>
           <p className="text-xs text-slate-500">
-            PDF contains the summary, plan and up to 2,000 appendix rows. CSV
-            contains every result; Excel supports up to 100,000 result rows.
+            {tr("PDF contains the summary, plan and up to 2,000 appendix rows. CSV contains every result; Excel supports up to 100,000 result rows.")}
           </p>
         </section>
       )}

@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -54,6 +55,7 @@ const button =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-2 text-sm font-medium hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function ContourTerrain() {
+  const tr = useTranslation()
   const [input, setInput] = useState<TerrainInput | null>(null),
     [settings, setSettings] = useState<TerrainSettings>(initialSettings),
     [mesh, setMesh] = useState<TerrainMesh | null>(null);
@@ -318,8 +320,8 @@ export default function ContourTerrain() {
   return (
     <div className="relative z-10 mx-auto min-h-screen max-w-[1440px] px-5 py-10 sm:px-8">
       <PageSeo
-        title="Contours to 3D Terrain | SurveyTool.io"
-        description="Build a 3D TIN surface from reviewed DXF contour elevations. Inspect the terrain, create cross-sections and export LandXML or 3D DXF."
+        title={tr("Contours to 3D Terrain | SurveyTool.io")}
+        description={tr("Build a 3D TIN surface from reviewed DXF contour elevations. Inspect the terrain, create cross-sections and export LandXML or 3D DXF.")}
         canonicalUrl="https://www.surveytool.io/tools/contours-to-terrain"
       />
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -331,19 +333,18 @@ export default function ContourTerrain() {
           SurveyTool
         </Link>
         <Link to="/projects" className="text-sm text-slate-300">
-          Saved projects →
+          {tr("Saved projects →")}
         </Link>
       </div>
       <header className="mb-8 mt-9">
         <p className="text-xs font-semibold uppercase tracking-[.25em] text-cyan-300">
-          Surface builder
+          {tr("Surface builder")}
         </p>
         <h1 className="mt-3 text-3xl font-bold sm:text-5xl">
-          Contours to 3D Terrain
+          {tr("Contours to 3D Terrain")}
         </h1>
         <p className="mt-4 max-w-3xl leading-7 text-slate-400">
-          Turn contour lines into a terrain surface. Review the heights, inspect
-          the 3D model, and take the result straight into cross-sections or CAD.
+          {tr("Turn contour lines into a terrain surface. Review the heights, inspect the 3D model, and take the result straight into cross-sections or CAD.")}
         </p>
       </header>
       <ProjectPanel
@@ -367,11 +368,10 @@ export default function ContourTerrain() {
           <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
             <h2 className="flex items-center gap-2 text-lg font-semibold">
               <Upload size={19} className="text-cyan-300" />
-              1. Add your drawing
+              {tr("1. Add your drawing")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-400">
-              ASCII DXF · straight 2D / 3D polylines and lines · up to 50 MB.
-              Export DWG contours as DXF for this version.
+              {tr("ASCII DXF · straight 2D / 3D polylines and lines · up to 50 MB. Export DWG contours as DXF for this version.")}
             </p>
             <input
               ref={fileInput}
@@ -388,7 +388,7 @@ export default function ContourTerrain() {
               onClick={() => fileInput.current?.click()}
               className={`${button} mt-4 w-full bg-cyan-300/10 text-cyan-200`}
             >
-              Choose contour DXF
+              {tr("Choose contour DXF")}
             </button>
             <button
               disabled={!!busy}
@@ -410,7 +410,7 @@ export default function ContourTerrain() {
               className={`${button} mt-2 w-full`}
             >
               <Play size={15} />
-              Try a demo hillside
+              {tr("Try a demo hillside")}
             </button>
             {input && (
               <p className="mt-3 break-all text-xs text-slate-400">
@@ -419,9 +419,9 @@ export default function ContourTerrain() {
             )}
           </section>
           <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-            <h2 className="text-lg font-semibold">2. Surface settings</h2>
+            <h2 className="text-lg font-semibold">{tr("2. Surface settings")}</h2>
             <label className="mt-4 block text-xs text-slate-400">
-              Surface name
+              {tr("Surface name")}
               <input
                 maxLength={200}
                 value={settings.name}
@@ -431,7 +431,7 @@ export default function ContourTerrain() {
               />
             </label>
             <label className="mt-4 block text-xs text-slate-400">
-              Drawing units
+              {tr("Drawing units")}
               <select
                 value={settings.units}
                 disabled={!!busy}
@@ -440,33 +440,33 @@ export default function ContourTerrain() {
                 }
                 className={field}
               >
-                <option value="">Confirm source units</option>
-                <option value="meter">Metres</option>
-                <option value="millimeter">Millimetres</option>
-                <option value="foot">International feet</option>
-                <option value="USSurveyFoot">US survey feet</option>
+                <option value="">{tr("Confirm source units")}</option>
+                <option value="meter">{tr("Metres")}</option>
+                <option value="millimeter">{tr("Millimetres")}</option>
+                <option value="foot">{tr("International feet")}</option>
+                <option value="USSurveyFoot">{tr("US survey feet")}</option>
               </select>
             </label>
             <label className="mt-4 block text-xs text-slate-400">
-              Vertical datum / height reference
+              {tr("Vertical datum / height reference")}
               <input
                 maxLength={200}
                 value={settings.verticalDatum}
                 disabled={!!busy}
-                placeholder="e.g. NZVD2016, Auckland 1946, local"
+                placeholder={tr("e.g. NZVD2016, Auckland 1946, local")}
                 onChange={(e) => change({ verticalDatum: e.target.value })}
                 className={field}
               />
             </label>
             <label className="mt-4 block text-xs text-slate-400">
-              Clipping boundary
+              {tr("Clipping boundary")}
               <select
                 value={settings.boundaryId}
                 disabled={!!busy}
                 onChange={(e) => change({ boundaryId: e.target.value })}
                 className={field}
               >
-                <option value="">Automatic extent (convex hull)</option>
+                <option value="">{tr("Automatic extent (convex hull)")}</option>
                 {input?.paths
                   .filter((p) => p.closed)
                   .map((p) => (
@@ -477,11 +477,10 @@ export default function ContourTerrain() {
               </select>
             </label>
             <p className="mt-2 text-xs leading-5 text-slate-500">
-              A boundary path is excluded from the contours. Clipping trims
-              existing coverage and never adds terrain outside it.
+              {tr("A boundary path is excluded from the contours. Clipping trims existing coverage and never adds terrain outside it.")}
             </p>
             <label className="mt-4 block text-xs text-slate-400">
-              Supplementary vertex spacing (source units)
+              {tr("Supplementary vertex spacing (source units)")}
               <input
                 type="number"
                 min="0"
@@ -493,19 +492,18 @@ export default function ContourTerrain() {
               />
             </label>
             <p className="mt-2 text-xs leading-5 text-slate-500">
-              0 retains original vertices. A positive spacing adds points along
-              existing contours, preserving their assigned height.
+              {tr("0 retains original vertices. A positive spacing adds points along existing contours, preserving their assigned height.")}
             </p>
           </section>
           <CrsPicker
-            label="Source grid"
+            label={tr("Source grid")}
             catalogue={catalogue}
             value={settings.crs}
             loading={!catalogue.length && !catalogueError}
             onChange={(crs) => change({ crs })}
             disabled={!!busy}
             showMapNote={false}
-            note="Choose the grid already used by the drawing. Coordinates and heights are retained; no reprojection is applied."
+            note={tr("Choose the grid already used by the drawing. Coordinates and heights are retained; no reprojection is applied.")}
           />
           {catalogueError && (
             <p className="text-xs text-amber-200">{catalogueError}</p>
@@ -520,11 +518,10 @@ export default function ContourTerrain() {
                 className="text-cyan-300/60"
               />
               <h2 className="mt-6 text-2xl font-semibold">
-                From contour lines to a surface
+                {tr("From contour lines to a surface")}
               </h2>
               <p className="mt-3 max-w-md leading-7 text-slate-400">
-                Start with your DXF or try the demo. Everything is processed on
-                your device, including the terrain calculation.
+                {tr("Start with your DXF or try the demo. Everything is processed on your device, including the terrain calculation.")}
               </p>
               <div className="mt-7 flex flex-wrap justify-center gap-2 text-xs text-slate-300">
                 {[
@@ -549,15 +546,15 @@ export default function ContourTerrain() {
                   <div>
                     <h2 className="flex items-center gap-2 text-xl font-semibold">
                       <Layers size={19} className="text-cyan-300" />
-                      3. Review contours
+                      {tr("3. Review contours")}
                     </h2>
                     <p className="mt-2 text-sm text-slate-400">
-                      {selected.length.toLocaleString()} selected ·{" "}
-                      {unassigned.toLocaleString()} need a height
+                      {selected.length.toLocaleString()} {tr("selected ·")}{" "}
+                      {unassigned.toLocaleString()} {tr("need a height")}
                     </p>
                   </div>
                   <span className="rounded-full bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">
-                    Files stay on this device
+                    {tr("Files stay on this device")}
                   </span>
                 </div>
                 <div className="mt-5">
@@ -572,7 +569,7 @@ export default function ContourTerrain() {
                 </div>
                 <details className="mt-4 rounded-xl border border-white/10 p-3">
                   <summary className="cursor-pointer text-sm text-slate-300">
-                    Choose contour layers ({layers.length})
+                    {tr("Choose contour layers (")}{layers.length})
                   </summary>
                   <div className="mt-3 flex max-h-48 flex-wrap gap-3 overflow-y-auto">
                     {layers.map((layer) => (
@@ -611,8 +608,8 @@ export default function ContourTerrain() {
                       setQuery(e.target.value);
                       setPage(0);
                     }}
-                    aria-label="Find contour by ID or layer"
-                    placeholder="Filter by layer or path ID"
+                    aria-label={tr("Find contour by ID or layer")}
+                    placeholder={tr("Filter by layer or path ID")}
                     className={`${field} mt-0 max-w-sm`}
                   />
                   {query && (
@@ -623,7 +620,7 @@ export default function ContourTerrain() {
                       }}
                       className="text-xs text-cyan-300 underline"
                     >
-                      Show all contours
+                      {tr("Show all contours")}
                     </button>
                   )}
                 </div>
@@ -631,10 +628,10 @@ export default function ContourTerrain() {
                   <table className="w-full text-left text-sm">
                     <thead className="border-b border-white/10 text-xs text-slate-400">
                       <tr>
-                        <th className="p-2">Use</th>
-                        <th className="p-2">Layer / path</th>
-                        <th className="p-2">Vertices</th>
-                        <th className="p-2">Contour elevation</th>
+                        <th className="p-2">{tr("Use")}</th>
+                        <th className="p-2">{tr("Layer / path")}</th>
+                        <th className="p-2">{tr("Vertices")}</th>
+                        <th className="p-2">{tr("Contour elevation")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -674,7 +671,7 @@ export default function ContourTerrain() {
                               aria-label={`Elevation for contour ${p.id}`}
                               value={p.elevation ?? ""}
                               disabled={!!busy || p.id === settings.boundaryId}
-                              placeholder="Assign height"
+                              placeholder={tr("Assign height")}
                               onChange={(e) =>
                                 updatePath(p.id, {
                                   elevation:
@@ -698,24 +695,22 @@ export default function ContourTerrain() {
                       onClick={() => setPage((n) => n - 1)}
                       className={button}
                     >
-                      Previous
+                      {tr("Previous")}
                     </button>
                     <span>
-                      Page {page + 1} of {Math.ceil(matching.length / 50)}
+                      {tr("Page")} {page + 1} of {Math.ceil(matching.length / 50)}
                     </span>
                     <button
                       disabled={(page + 1) * 50 >= matching.length}
                       onClick={() => setPage((n) => n + 1)}
                       className={button}
                     >
-                      Next
+                      {tr("Next")}
                     </button>
                   </div>
                 )}
                 <p className="mt-4 text-xs leading-6 text-slate-400">
-                  Zero or missing CAD heights are left unassigned. Enter 0
-                  explicitly only when it is the correct contour elevation.
-                  Contour lines must not cross or overlap.
+                  {tr("Zero or missing CAD heights are left unassigned. Enter 0 explicitly only when it is the correct contour elevation. Contour lines must not cross or overlap.")}
                 </p>
                 <label className="mt-5 flex items-start gap-3 rounded-xl bg-cyan-300/5 p-4 text-sm text-cyan-100">
                   <input
@@ -726,8 +721,7 @@ export default function ContourTerrain() {
                     onChange={(e) => setReviewed(e.target.checked)}
                   />
                   <span>
-                    I have checked the selected contour elevations, source units
-                    and height reference.
+                    {tr("I have checked the selected contour elevations, source units and height reference.")}
                   </span>
                 </label>
                 <button
@@ -747,7 +741,7 @@ export default function ContourTerrain() {
                 {input.warnings.length > 0 && (
                   <details className="mt-4 text-xs text-amber-200">
                     <summary className="cursor-pointer">
-                      Source file notes ({input.warnings.length})
+                      {tr("Source file notes (")}{input.warnings.length})
                     </summary>
                     <ul className="ml-4 mt-2 list-disc space-y-1">
                       {input.warnings.map((s, i) => (
@@ -777,7 +771,7 @@ export default function ContourTerrain() {
                   </div>
                   <Suspense
                     fallback={
-                      <p className="p-8 text-cyan-200">Loading 3D preview…</p>
+                      <p className="p-8 text-cyan-200">{tr("Loading 3D preview…")}</p>
                     }
                   >
                     <TerrainViewer mesh={mesh} />
@@ -809,7 +803,7 @@ export default function ContourTerrain() {
                       className={button}
                     >
                       <Download size={16} />
-                      3D DXF
+                      {tr("3D DXF")}
                     </button>
                     <button
                       disabled={!!busy}
@@ -817,25 +811,25 @@ export default function ContourTerrain() {
                       className={button}
                     >
                       <Download size={16} />
-                      PDF summary
+                      {tr("PDF summary")}
                     </button>
                     <button
                       disabled={!!busy}
                       onClick={() => void toSections()}
                       className={`${button} border-cyan-300/40 text-cyan-200`}
                     >
-                      Open in Cross Sections →
+                      {tr("Open in Cross Sections →")}
                     </button>
                   </div>
                   {preparedExport && (
                     <p role="status" className="text-sm text-cyan-200">
-                      Export ready.{" "}
+                      {tr("Export ready.")}{" "}
                       <a
                         href={preparedExport.url}
                         download={preparedExport.fileName}
                         className="underline"
                       >
-                        Download prepared {preparedExport.fileName}
+                        {tr("Download prepared")} {preparedExport.fileName}
                       </a>
                     </p>
                   )}

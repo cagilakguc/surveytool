@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
@@ -10,6 +11,7 @@ import type { BillingInterval } from "../lib/billing"
 
 /** Shows the tool to Pro (or trialling) accounts and an upgrade card to everyone else. */
 export default function ProGate({ tool, children }: { tool: string; children: ReactNode }) {
+  const tr = useTranslation()
   const { configured, loading, profile, refreshProfile, user } = useAuth()
   const location = useLocation()
   const justPaid = new URLSearchParams(location.search).get("upgrade") === "success"
@@ -23,14 +25,15 @@ export default function ProGate({ tool, children }: { tool: string; children: Re
   }, [justPaid, user, profile?.plan, waited, refreshProfile])
 
   if (!billingEnabled || !configured) return <>{children}</>
-  if (loading || (user && !profile)) return <p role="status" className="relative z-10 p-12 text-cyan-200">Checking your plan…</p>
+  if (loading || (user && !profile)) return <p role="status" className="relative z-10 p-12 text-cyan-200">{tr("Checking your plan…")}</p>
   if (profile?.plan === "pro") return <>{children}</>
-  if (justPaid && waited < 10) return <p role="status" className="relative z-10 p-12 text-cyan-200">Activating SurveyTool Pro…</p>
+  if (justPaid && waited < 10) return <p role="status" className="relative z-10 p-12 text-cyan-200">{tr("Activating SurveyTool Pro…")}</p>
 
   return <Paywall tool={tool} signedIn={Boolean(user)} returnPath={location.pathname} />
 }
 
 function Paywall({ tool, signedIn, returnPath }: { tool: string; signedIn: boolean; returnPath: string }) {
+  const tr = useTranslation()
   const [busy, setBusy] = useState<BillingInterval | null>(null)
   const [message, setMessage] = useState("")
 
@@ -46,8 +49,8 @@ function Paywall({ tool, signedIn, returnPath }: { tool: string; signedIn: boole
       <section className="mx-auto max-w-3xl px-6 pb-20 pt-32">
         <div className="rounded-3xl border border-cyan-400/20 bg-slate-900/80 p-8 sm:p-10">
           <span className="inline-flex items-center gap-2 rounded-full bg-cyan-400/10 px-4 py-1.5 text-sm text-cyan-200"><Lock size={14} /> SurveyTool Pro</span>
-          <h1 className="mt-5 text-3xl font-bold">{tool} is part of SurveyTool Pro</h1>
-          <p className="mt-3 leading-7 text-slate-300">Try every Pro tool free for {TRIAL_DAYS} days. Cancel any time before the trial ends and you won't be charged.</p>
+          <h1 className="mt-5 text-3xl font-bold">{tool} {tr("is part of SurveyTool Pro")}</h1>
+          <p className="mt-3 leading-7 text-slate-300">{tr("Try every Pro tool free for")} {TRIAL_DAYS} {tr("days. Cancel any time before the trial ends and you won't be charged.")}</p>
           <ul className="mt-5 space-y-2 text-sm text-slate-300">
             {["All survey tools, including network adjustment, as-built checks and surface compare", "Unlimited saved projects and files up to 250 MB", "CSV to DXF and Auto Resection stay free for everyone"].map((line) => <li key={line} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-cyan-300" />{line}</li>)}
           </ul>
@@ -58,21 +61,22 @@ function Paywall({ tool, signedIn, returnPath }: { tool: string; signedIn: boole
                 return <button key={interval} type="button" disabled={busy !== null} onClick={() => void subscribe(interval)} className="rounded-2xl border border-cyan-400/30 bg-cyan-400/5 p-5 text-left hover:bg-cyan-400/10 disabled:opacity-50">
                   <span className="text-2xl font-bold">{option.price}</span><span className="text-slate-400"> / {option.per}</span>
                   {option.note && <span className="ml-2 rounded-full bg-emerald-400/10 px-2 py-0.5 text-xs text-emerald-200">{option.note}</span>}
-                  <span className="mt-3 flex items-center gap-2 font-semibold text-cyan-200"><Zap size={16} />{busy === interval ? "Opening checkout…" : `Start ${TRIAL_DAYS}-day free trial`}</span>
+                  <span className="mt-3 flex items-center gap-2 font-semibold text-cyan-200"><Zap size={16} />{busy === interval ? tr("Opening checkout…") : `Start ${TRIAL_DAYS}-day free trial`}</span>
                 </button>
               })}
             </div>
           ) : (
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to={`/auth?mode=signup&next=${encodeURIComponent(returnPath)}`} className="rounded-full bg-cyan-400 px-6 py-3 font-semibold text-slate-950 hover:bg-cyan-300">Create account to start free trial</Link>
-              <Link to={`/auth?next=${encodeURIComponent(returnPath)}`} className="rounded-full border border-white/15 px-6 py-3 text-slate-200 hover:bg-white/5">Sign in</Link>
+              <Link to={`/auth?mode=signup&next=${encodeURIComponent(returnPath)}`} className="rounded-full bg-cyan-400 px-6 py-3 font-semibold text-slate-950 hover:bg-cyan-300">{tr("Create account to start free trial")}</Link>
+              <Link to={`/auth?next=${encodeURIComponent(returnPath)}`} className="rounded-full border border-white/15 px-6 py-3 text-slate-200 hover:bg-white/5">{tr("Sign in")}</Link>
             </div>
           )}
-          <p className="mt-4 text-xs leading-5 text-slate-400">Your card is charged automatically when the trial ends unless you cancel first. By starting a trial you agree to the <Link to="/terms" className="underline hover:text-white">Terms</Link> and <Link to="/refunds" className="underline hover:text-white">Refund &amp; Cancellation Policy</Link>.</p>
+          <p className="mt-4 text-xs leading-5 text-slate-400">{tr("Your card is charged automatically when the trial ends unless you cancel first. By starting a trial you agree to the")} <Link to="/terms" className="underline hover:text-white">{tr("Terms")}</Link> {tr("and")} <Link to="/refunds" className="underline hover:text-white">{tr("Refund & Cancellation Policy")}</Link>.</p>
           {message && <p role="alert" className="mt-5 text-sm text-amber-200">{message}</p>}
-          <p className="mt-8 text-sm text-slate-400"><Link to="/tools/csv-to-dxf" className="text-cyan-300 hover:underline">CSV to DXF</Link> and <Link to="/downloads" className="text-cyan-300 hover:underline">Auto Resection</Link> are free without an account.</p>
+          <p className="mt-8 text-sm text-slate-400"><Link to="/tools/csv-to-dxf" className="text-cyan-300 hover:underline">{tr("CSV to DXF")}</Link> {tr("and")} <Link to="/downloads" className="text-cyan-300 hover:underline">{tr("Auto Resection")}</Link> {tr("are free without an account.")}</p>
         </div>
       </section>
     </div>
   )
 }
+

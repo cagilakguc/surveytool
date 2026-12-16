@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { Link } from "react-router-dom"
 import type { LucideIcon } from "lucide-react"
 
@@ -14,6 +15,7 @@ export default function FeatureCard({
   description,
   to,
 }: FeatureCardProps) {
+  const tr = useTranslation()
   const cardContent = (
     <>
       <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-400/10 text-cyan-300 transition group-hover:bg-cyan-400 group-hover:text-slate-950">
@@ -21,15 +23,15 @@ export default function FeatureCard({
       </div>
 
       <h3 className="text-xl font-bold">
-        {title}
+        {tr(title)}
       </h3>
 
       <p className="mt-4 leading-7 text-slate-400">
-        {description}
+        {tr(description)}
       </p>
 
       <div className="mt-6 font-semibold text-cyan-300">
-        {to ? "Open tool →" : "Coming soon"}
+        {to ? tr("Open tool →") : tr("Coming soon")}
       </div>
     </>
   )

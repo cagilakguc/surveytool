@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import ReportDownloads from "./ReportDownloads"
 import type { SurveyReport } from "../lib/surveyReports"
 import { declaredEpsgCode, metresPerLinearUnit } from "../lib/mapCoordinates"
@@ -98,6 +99,7 @@ function formatChainage(value: number | null) {
 }
 
 export default function LandXmlCrossSection({ document, pointLayers, lineMarking, onAddLineMarking, onClearLineMarking, readingLineMarking, settings, onSettingsChange, onAddPointFiles }: Props) {
+  const tr = useTranslation()
   const svgRef = useRef<SVGSVGElement>(null)
   const dragRef = useRef<{ pointerId: number; start: PlanPoint } | null>(null)
   const [localSettings,setLocalSettings]=useState<SectionSettings>(()=>initialSectionSettings(document))
@@ -264,70 +266,70 @@ export default function LandXmlCrossSection({ document, pointLayers, lineMarking
     <section className="rounded-3xl border border-white/10 bg-white/5 p-5 md:p-6">
       <div className="space-y-5">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">Cross-section map</p>
-          <h2 className="mt-2 text-2xl font-semibold">Alignment, design and as-built sections</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Choose your FSL/design surface from the XML and the measured CSV, TXT or DXF data to plot. Add a bottom surface only when you need thickness. All files must share the same survey grid, height datum and linear units ({unitLabel}).</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">{tr("Cross-section map")}</p>
+          <h2 className="mt-2 text-2xl font-semibold">{tr("Alignment, design and as-built sections")}</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">{tr("Choose your FSL/design surface from the XML and the measured CSV, TXT or DXF data to plot. Add a bottom surface only when you need thickness. All files must share the same survey grid, height datum and linear units (")}{unitLabel}).</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <SelectControl label="Alignment" value={alignmentName} onChange={setAlignmentName} options={document.alignments.map((item) => item.name)} emptyLabel="No alignment" />
-          <SelectControl label="Top / design surface (XML)" value={topSurfaceName} onChange={setTopSurfaceName} options={document.surfaces.map((item) => item.name)} />
-          <SelectControl label="Bottom surface (optional)" value={bottomSurfaceName} onChange={setBottomSurfaceName} options={document.surfaces.filter((item)=>item.name!==topSurfaceName).map((item) => item.name)} emptyLabel="None — no thickness check" />
+          <SelectControl label={tr("Alignment")} value={alignmentName} onChange={setAlignmentName} options={document.alignments.map((item) => item.name)} emptyLabel={tr("No alignment")} />
+          <SelectControl label={tr("Top / design surface (XML)")} value={topSurfaceName} onChange={setTopSurfaceName} options={document.surfaces.map((item) => item.name)} />
+          <SelectControl label={tr("Bottom surface (optional)")} value={bottomSurfaceName} onChange={setBottomSurfaceName} options={document.surfaces.filter((item)=>item.name!==topSurfaceName).map((item) => item.name)} emptyLabel={tr("None — no thickness check")} />
           <div className="min-w-0 text-sm text-slate-300">
-            <label><span className="mb-2 block">As-built point data</span>
-              <select aria-label="As-built point data" value={asbuiltLayerName} onChange={(event)=>update({asbuiltLayerName:event.target.value})} className="w-full min-w-0 rounded-xl border border-white/10 bg-slate-950 px-4 py-2.5 text-white outline-none focus:border-cyan-400">
-                <option value="">None — design profile only</option>
-                <option value={allSectionPointFiles}>All imported point files ({pointLayers.length})</option>
-                {pointLayers.map((layer)=><option key={layer.name} value={layer.name}>{layer.name} · {layer.format} · {layer.points.length.toLocaleString()} points</option>)}
+            <label><span className="mb-2 block">{tr("As-built point data")}</span>
+              <select aria-label={tr("As-built point data")} value={asbuiltLayerName} onChange={(event)=>update({asbuiltLayerName:event.target.value})} className="w-full min-w-0 rounded-xl border border-white/10 bg-slate-950 px-4 py-2.5 text-white outline-none focus:border-cyan-400">
+                <option value="">{tr("None — design profile only")}</option>
+                <option value={allSectionPointFiles}>{tr("All imported point files (")}{pointLayers.length})</option>
+                {pointLayers.map((layer)=><option key={layer.name} value={layer.name}>{layer.name} · {layer.format} · {layer.points.length.toLocaleString()} {tr("points")}</option>)}
               </select>
             </label>
-            {onAddPointFiles&&<button type="button" onClick={onAddPointFiles} className="mt-2 text-xs font-semibold text-cyan-300 underline">Add CSV / TXT / DXF files</button>}
+            {onAddPointFiles&&<button type="button" onClick={onAddPointFiles} className="mt-2 text-xs font-semibold text-cyan-300 underline">{tr("Add CSV / TXT / DXF files")}</button>}
           </div>
           <label className="min-w-0 text-sm text-slate-300">
-            <span className="mb-2 block">Point search distance (±{unitLabel})</span>
+            <span className="mb-2 block">{tr("Point search distance (±")}{unitLabel})</span>
             <input aria-label={`Point search distance (±${unitLabel})`} type="number" min="0.05" max="20" step="0.05" value={corridor} onChange={(event) => setCorridor(Math.max(0.05, Math.min(20, Number(event.target.value) || 0.05)))} className="w-full min-w-0 rounded-xl border border-white/10 bg-slate-950 px-4 py-2.5 text-white outline-none focus:border-cyan-400" />
           </label>
         </div>
         <div className="rounded-xl border border-violet-400/25 bg-violet-400/5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-violet-200">Line marking DXF (optional)</p>
-              <p className="mt-1 text-xs text-slate-400">{lineMarking ? `${lineMarking.name} · ${lineMarking.lines.length} lines · ${lineMarking.points.length} points · ${lineMarking.polygons.length} polygons` : "Add your line-marking drawing to show its geometry alongside the alignment and as-built points."}</p>
+              <p className="text-sm font-semibold text-violet-200">{tr("Line marking DXF (optional)")}</p>
+              <p className="mt-1 text-xs text-slate-400">{lineMarking ? `${lineMarking.name} · ${lineMarking.lines.length} lines · ${lineMarking.points.length} points · ${lineMarking.polygons.length} polygons` : tr("Add your line-marking drawing to show its geometry alongside the alignment and as-built points.")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              {onAddLineMarking&&<button type="button" onClick={onAddLineMarking} className="rounded-full border border-violet-300/50 px-4 py-2 text-xs font-semibold text-violet-100 hover:bg-violet-300/10">{readingLineMarking?"Reading DXF…":lineMarking?"Replace DXF":"Choose line-marking DXF"}</button>}
-              {lineMarking&&onClearLineMarking&&<button type="button" onClick={onClearLineMarking} className="text-xs text-slate-300 underline">Remove</button>}
+              {onAddLineMarking&&<button type="button" onClick={onAddLineMarking} className="rounded-full border border-violet-300/50 px-4 py-2 text-xs font-semibold text-violet-100 hover:bg-violet-300/10">{readingLineMarking?tr("Reading DXF…"):lineMarking?"Replace DXF":"Choose line-marking DXF"}</button>}
+              {lineMarking&&onClearLineMarking&&<button type="button" onClick={onClearLineMarking} className="text-xs text-slate-300 underline">{tr("Remove")}</button>}
             </div>
           </div>
-          <p className="mt-2 text-xs text-violet-200/80">Displayed in violet on the map. The DXF must use the same survey grid as the LandXML and as-built data. Line markings are for visual reference only, not design RL comparisons.</p>
+          <p className="mt-2 text-xs text-violet-200/80">{tr("Displayed in violet on the map. The DXF must use the same survey grid as the LandXML and as-built data. Line markings are for visual reference only, not design RL comparisons.")}</p>
         </div>
-        <p className="text-xs leading-5 text-slate-400">A search distance of {corridor} {unitLabel} includes measured points up to {corridor} {unitLabel} either side of a section line, between its endpoints. Points keep their measured RLs. The shaded pink band in the source-grid plan shows this area. {linearScale===null&&"The XML does not declare supported linear units; confirm its units before comparing levels."}</p>
+        <p className="text-xs leading-5 text-slate-400">{tr("A search distance of")} {corridor} {unitLabel} {tr("includes measured points up to")} {corridor} {unitLabel} {tr("either side of a section line, between its endpoints. Points keep their measured RLs. The shaded pink band in the source-grid plan shows this area.")} {linearScale===null&&"The XML does not declare supported linear units; confirm its units before comparing levels."}</p>
         <details className="rounded-xl border border-white/10 p-3">
-          <summary className="cursor-pointer text-sm text-cyan-200">Design reference for level differences: {referenceSurfaceName||"None"}</summary>
-          <div className="mt-3 max-w-lg"><SelectControl label="Compare measured RLs against" value={referenceSurfaceName} onChange={setReferenceSurfaceName} options={document.surfaces.map((item)=>item.name)} emptyLabel="None — plot measured levels only" /></div>
-          <p className="mt-2 text-xs leading-5 text-slate-400">This is the XML design surface used for measured-minus-design differences. It follows the top/design selection unless you choose another reference here.</p>
+          <summary className="cursor-pointer text-sm text-cyan-200">{tr("Design reference for level differences:")} {referenceSurfaceName||"None"}</summary>
+          <div className="mt-3 max-w-lg"><SelectControl label={tr("Compare measured RLs against")} value={referenceSurfaceName} onChange={setReferenceSurfaceName} options={document.surfaces.map((item)=>item.name)} emptyLabel={tr("None — plot measured levels only")} /></div>
+          <p className="mt-2 text-xs leading-5 text-slate-400">{tr("This is the XML design surface used for measured-minus-design differences. It follows the top/design selection unless you choose another reference here.")}</p>
         </details>
         <details className="rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-4">
-          <summary className="cursor-pointer text-sm font-semibold text-emerald-200">PDF conformance report settings (optional)</summary>
-          <p className="mt-2 text-xs leading-5 text-slate-400">Enter the project's signed acceptance limits for measured RL minus design RL in millimetres. For example, -150 and +50. These are examples only, not default criteria. Leave both blank for a profile-only PDF.</p>
+          <summary className="cursor-pointer text-sm font-semibold text-emerald-200">{tr("PDF conformance report settings (optional)")}</summary>
+          <p className="mt-2 text-xs leading-5 text-slate-400">{tr("Enter the project's signed acceptance limits for measured RL minus design RL in millimetres. For example, -150 and +50. These are examples only, not default criteria. Leave both blank for a profile-only PDF.")}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <label className="text-xs text-slate-300">Job / contract
+            <label className="text-xs text-slate-300">{tr("Job / contract")}
               <input type="text" maxLength={200} value={current.reportJob??""} onChange={(event)=>update({reportJob:event.target.value})} placeholder="EB3C" className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white" />
             </label>
-            <label className="text-xs text-slate-300">Client
-              <input type="text" maxLength={200} value={current.reportClient??""} onChange={(event)=>update({reportClient:event.target.value})} placeholder="Client / contractor" className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+            <label className="text-xs text-slate-300">{tr("Client")}
+              <input type="text" maxLength={200} value={current.reportClient??""} onChange={(event)=>update({reportClient:event.target.value})} placeholder={tr("Client / contractor")} className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white" />
             </label>
-            <label className="text-xs text-slate-300">Prepared by
-              <input type="text" maxLength={200} value={current.reportSurveyor??""} onChange={(event)=>update({reportSurveyor:event.target.value})} placeholder="Surveyor name" className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+            <label className="text-xs text-slate-300">{tr("Prepared by")}
+              <input type="text" maxLength={200} value={current.reportSurveyor??""} onChange={(event)=>update({reportSurveyor:event.target.value})} placeholder={tr("Surveyor name")} className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white" />
             </label>
-            <label className="text-xs text-slate-300">Lower tolerance (mm)
-              <input type="number" step="any" value={current.lowerToleranceMm??""} onChange={(event)=>update({lowerToleranceMm:event.target.value===""?null:Number(event.target.value)})} placeholder="e.g. -150" className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+            <label className="text-xs text-slate-300">{tr("Lower tolerance (mm)")}
+              <input type="number" step="any" value={current.lowerToleranceMm??""} onChange={(event)=>update({lowerToleranceMm:event.target.value===""?null:Number(event.target.value)})} placeholder={tr("e.g. -150")} className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white" />
             </label>
-            <label className="text-xs text-slate-300">Upper tolerance (mm)
-              <input type="number" step="any" value={current.upperToleranceMm??""} onChange={(event)=>update({upperToleranceMm:event.target.value===""?null:Number(event.target.value)})} placeholder="e.g. +50" className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+            <label className="text-xs text-slate-300">{tr("Upper tolerance (mm)")}
+              <input type="number" step="any" value={current.upperToleranceMm??""} onChange={(event)=>update({upperToleranceMm:event.target.value===""?null:Number(event.target.value)})} placeholder={tr("e.g. +50")} className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white" />
             </label>
           </div>
-          {(current.lowerToleranceMm!=null)!==(current.upperToleranceMm!=null) ? <p role="status" className="mt-3 text-xs text-amber-200">Enter both tolerance limits to enable pass/fail assessment.</p> : current.lowerToleranceMm!=null&&current.upperToleranceMm!=null&&current.lowerToleranceMm>current.upperToleranceMm ? <p role="alert" className="mt-3 text-xs text-rose-200">Lower tolerance must be less than or equal to upper tolerance.</p> : <p className="mt-3 text-xs text-emerald-200">{current.lowerToleranceMm!=null&&current.upperToleranceMm!=null?"Pass/fail will be included in section PDFs and CSV downloads.":"Profile-only report. No pass/fail status will be assigned."}</p>}
-          <p className="mt-2 text-xs text-slate-400">Unassessed points are never counted as passes. Confirm the specification, shared coordinate system and vertical datum before submitting a report.</p>
+          {(current.lowerToleranceMm!=null)!==(current.upperToleranceMm!=null) ? <p role="status" className="mt-3 text-xs text-amber-200">{tr("Enter both tolerance limits to enable pass/fail assessment.")}</p> : current.lowerToleranceMm!=null&&current.upperToleranceMm!=null&&current.lowerToleranceMm>current.upperToleranceMm ? <p role="alert" className="mt-3 text-xs text-rose-200">{tr("Lower tolerance must be less than or equal to upper tolerance.")}</p> : <p className="mt-3 text-xs text-emerald-200">{current.lowerToleranceMm!=null&&current.upperToleranceMm!=null?tr("Pass/fail will be included in section PDFs and CSV downloads."):tr("Profile-only report. No pass/fail status will be assigned.")}</p>}
+          <p className="mt-2 text-xs text-slate-400">{tr("Unassessed points are never counted as passes. Confirm the specification, shared coordinate system and vertical datum before submitting a report.")}</p>
         </details>
       </div>
 
@@ -404,14 +406,14 @@ export default function LandXmlCrossSection({ document, pointLayers, lineMarking
               </g>
             )}
           </svg>
-        ) : <div className="flex aspect-[1000/620] items-center justify-center text-slate-500">No readable geometry.</div>}
+        ) : <div className="flex aspect-[1000/620] items-center justify-center text-slate-500">{tr("No readable geometry.")}</div>}
       </div>} />
 
       <div className="mt-6 space-y-4 rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-5">
-        <h3 className="font-semibold text-cyan-100">Sections along the selected alignment</h3>
-        <p className="text-sm leading-6 text-slate-400">Generate perpendicular cross sections at regular chainages. For irregular as-built locations or no alignment, use Draw section line on the map or drag a line in the source-grid plan.</p>
+        <h3 className="font-semibold text-cyan-100">{tr("Sections along the selected alignment")}</h3>
+        <p className="text-sm leading-6 text-slate-400">{tr("Generate perpendicular cross sections at regular chainages. For irregular as-built locations or no alignment, use Draw section line on the map or drag a line in the source-grid plan.")}</p>
         {alignmentRange?.error&&<p role="alert" className="text-sm text-amber-200">{alignmentRange.error}</p>}
-        {alignmentRange?<p className="text-xs text-slate-400">{alignmentName} · chainage {alignmentRange.start.toFixed(3)}–{alignmentRange.end.toFixed(3)} {unitLabel}. Width is measured each side of the alignment. Up to {maximumAutomaticSections} sections per export, processed in groups of {maximumBatchSections}.</p>:<p className="text-sm text-amber-200">Select an alignment to generate interval sections. A drawn section works without one.</p>}
+        {alignmentRange?<p className="text-xs text-slate-400">{alignmentName} {tr("· chainage")} {alignmentRange.start.toFixed(3)}–{alignmentRange.end.toFixed(3)} {unitLabel}{tr(". Width is measured each side of the alignment. Up to")} {maximumAutomaticSections} {tr("sections per export, processed in groups of")} {maximumBatchSections}.</p>:<p className="text-sm text-amber-200">{tr("Select an alignment to generate interval sections. A drawn section works without one.")}</p>}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <BatchNumber label={`Section interval (${unitLabel})`} value={interval} min={0.1} onChange={(value)=>update({sectionInterval:value})}/>
           <BatchNumber label={`Width each side (${unitLabel})`} value={halfWidth} min={0.1} onChange={(value)=>update({sectionHalfWidth:value})}/>
@@ -419,40 +421,40 @@ export default function LandXmlCrossSection({ document, pointLayers, lineMarking
           <BatchNumber label={`End chainage (${unitLabel})`} value={endStation} onChange={(value)=>update({sectionEnd:value})}/>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" disabled={!alignment||Boolean(alignmentRange?.error)||!activePointLayers.length||batchBusy} onClick={detectSurveyRange} className="rounded-full border border-amber-300/50 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-100 disabled:opacity-40">Detect as-built chainage range</button>
-          <label className="inline-flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={onlyWithPoints} onChange={(event)=>update({sectionOnlyWithPoints:event.target.checked})} className="accent-cyan-400" />Only sections with as-built points</label>
+          <button type="button" disabled={!alignment||Boolean(alignmentRange?.error)||!activePointLayers.length||batchBusy} onClick={detectSurveyRange} className="rounded-full border border-amber-300/50 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-100 disabled:opacity-40">{tr("Detect as-built chainage range")}</button>
+          <label className="inline-flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={onlyWithPoints} onChange={(event)=>update({sectionOnlyWithPoints:event.target.checked})} className="accent-cyan-400" />{tr("Only sections with as-built points")}</label>
         </div>
         {detectionMessage&&<p role="status" className="text-xs leading-5 text-emerald-200">{detectionMessage}</p>}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" disabled={!alignment||Boolean(alignmentRange?.error)||linearScale===null||batchBusy} onClick={()=>void generateSections()} className="rounded-full bg-cyan-300 px-5 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-40">{batchBusy?`Generating… ${batchProgress}%`:"Generate alignment sections"}</button>
-          {batchBusy&&<button type="button" onClick={()=>{batchRun.current++;setBatchBusy(false)}} className="text-sm text-amber-200 underline">Cancel generation</button>}
+          <button type="button" disabled={!alignment||Boolean(alignmentRange?.error)||linearScale===null||batchBusy} onClick={()=>void generateSections()} className="rounded-full bg-cyan-300 px-5 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-40">{batchBusy?`Generating… ${batchProgress}%`:tr("Generate alignment sections")}</button>
+          {batchBusy&&<button type="button" onClick={()=>{batchRun.current++;setBatchBusy(false)}} className="text-sm text-amber-200 underline">{tr("Cancel generation")}</button>}
           <SectionBookDownloads book={batchBook}/>
         </div>
         {batchError&&<p role="alert" className="text-sm text-amber-200">{batchError}</p>}
-        {batch.length>0&&<div className="max-h-72 overflow-auto rounded-xl border border-white/10"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-slate-900 text-xs text-slate-400"><tr><th className="p-3">Chainage</th><th className="p-3">Measured points</th><th className="p-3">Design samples</th><th className="p-3">Section</th></tr></thead><tbody className="divide-y divide-white/10">{batch.map((section,index)=><tr key={index}><td className="p-3">{formatChainage(section.station?.chainage??null)}</td><td className="p-3">{section.sectionPoints.length}</td><td className="p-3">{section.samples.filter((sample)=>sample.values[document.surfaces.findIndex((s)=>s.name===topSurfaceName)]!==null).length} / {section.samples.length}</td><td className="p-3"><button type="button" onClick={()=>{setLine(section.line);setShowResult(true)}} className="font-semibold text-cyan-300 underline">View CH {formatChainage(section.station?.chainage??null)}</button></td></tr>)}</tbody></table></div>}
+        {batch.length>0&&<div className="max-h-72 overflow-auto rounded-xl border border-white/10"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-slate-900 text-xs text-slate-400"><tr><th className="p-3">{tr("Chainage")}</th><th className="p-3">{tr("Measured points")}</th><th className="p-3">{tr("Design samples")}</th><th className="p-3">{tr("Section")}</th></tr></thead><tbody className="divide-y divide-white/10">{batch.map((section,index)=><tr key={index}><td className="p-3">{formatChainage(section.station?.chainage??null)}</td><td className="p-3">{section.sectionPoints.length}</td><td className="p-3">{section.samples.filter((sample)=>sample.values[document.surfaces.findIndex((s)=>s.name===topSurfaceName)]!==null).length} / {section.samples.length}</td><td className="p-3"><button type="button" onClick={()=>{setLine(section.line);setShowResult(true)}} className="font-semibold text-cyan-300 underline">{tr("View CH")} {formatChainage(section.station?.chainage??null)}</button></td></tr>)}</tbody></table></div>}
       </div>
 
-      {result && !showResult && <button type="button" onClick={() => setShowResult(true)} className="mt-4 rounded-full bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">Open cross section</button>}
+      {result && !showResult && <button type="button" onClick={() => setShowResult(true)} className="mt-4 rounded-full bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">{tr("Open cross section")}</button>}
 
       {showResult && result && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowResult(false) }}>
           <div className="max-h-[92vh] w-full max-w-6xl overflow-auto rounded-3xl border border-white/15 bg-slate-950 p-6 shadow-2xl md:p-8">
             <div className="flex items-start justify-between gap-5">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">Cross section</p>
-                <h3 className="mt-2 text-2xl font-semibold">{result.station?`CH ${formatChainage(result.station.chainage)}`:"Drawn section"}</h3>
+                <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">{tr("Cross section")}</p>
+                <h3 className="mt-2 text-2xl font-semibold">{result.station?`CH ${formatChainage(result.station.chainage)}`:tr("Drawn section")}</h3>
                 <p className="mt-2 text-sm text-slate-400">
-                  Section length {result.length.toFixed(3)} {unitLabel} · Alignment offset {result.station ? `${result.station.offset.toFixed(3)} ${unitLabel}` : "—"}
+                  {tr("Section length")} {result.length.toFixed(3)} {unitLabel} {tr("· Alignment offset")} {result.station ? `${result.station.offset.toFixed(3)} ${unitLabel}` : "—"}
                   {result.station?.sectionDistance !== null && result.station?.sectionDistance !== undefined ? ` · Alignment at section offset ${result.station.sectionDistance.toFixed(3)} ${unitLabel}` : ""}
                 </p>
               </div>
-              <button type="button" aria-label="Close cross section" onClick={() => setShowResult(false)} className="rounded-xl border border-white/10 p-2 text-slate-300 transition hover:bg-white/10"><X size={20} /></button>
+              <button type="button" aria-label={tr("Close cross section")} onClick={() => setShowResult(false)} className="rounded-xl border border-white/10 p-2 text-slate-300 transition hover:bg-white/10"><X size={20} /></button>
             </div>
 
             <div className="mt-5 flex flex-wrap items-start gap-3"><SectionBookDownloads book={singleBook} single/><ReportDownloads report={report} formats={["xlsx","csv"]}/></div>
             <div className={`mt-6 grid gap-5 ${bottomSurfaceName?"xl:grid-cols-2":""}`}>
               {bottomSurfaceName&&<ThicknessSummary stats={thickness} topSurfaceName={topSurfaceName} bottomSurfaceName={bottomSurfaceName} />}
-              {activePointLayers.length?<AsbuiltSummary points={result.sectionPoints} referenceSurfaceName={referenceSurfaceName} corridor={corridor} unitLabel={unitLabel} />:<p className="rounded-2xl border border-white/10 p-5 text-sm text-slate-400">No as-built point file selected. Showing the design profile only.</p>}
+              {activePointLayers.length?<AsbuiltSummary points={result.sectionPoints} referenceSurfaceName={referenceSurfaceName} corridor={corridor} unitLabel={unitLabel} />:<p className="rounded-2xl border border-white/10 p-5 text-sm text-slate-400">{tr("No as-built point file selected. Showing the design profile only.")}</p>}
             </div>
 
             <ProfileChart surfaces={shownSurfaceIndexes.map((index)=>document.surfaces[index])} surfaceColourIndices={shownSurfaceIndexes} samples={result.samples.map((sample)=>({...sample,values:shownSurfaceIndexes.map((index)=>sample.values[index])}))} length={result.length} points={result.sectionPoints} pointLayers={activePointLayers} unitLabel={unitLabel} />
@@ -481,22 +483,24 @@ function SelectControl({ label, value, onChange, options, emptyLabel }: { label:
 }
 
 function ThicknessSummary({ stats, topSurfaceName, bottomSurfaceName }: { stats: ThicknessStats | null; topSurfaceName: string; bottomSurfaceName: string }) {
+  const tr = useTranslation()
   return (
     <section className="rounded-2xl border border-white/10 bg-white/5 p-5">
-      <h4 className="font-semibold">Layer thickness</h4>
-      <p className="mt-1 text-sm text-slate-400">{topSurfaceName || "Top surface"} minus {bottomSurfaceName || "bottom surface"}</p>
+      <h4 className="font-semibold">{tr("Layer thickness")}</h4>
+      <p className="mt-1 text-sm text-slate-400">{topSurfaceName || "Top surface"} {tr("minus")} {bottomSurfaceName || "bottom surface"}</p>
       {stats ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <StatCard label="Minimum" value={`${stats.minimum.toFixed(0)} mm`} />
-          <StatCard label="Average" value={`${stats.average.toFixed(0)} mm`} />
-          <StatCard label="Maximum" value={`${stats.maximum.toFixed(0)} mm`} />
+          <StatCard label={tr("Minimum")} value={`${stats.minimum.toFixed(0)} mm`} />
+          <StatCard label={tr("Average")} value={`${stats.average.toFixed(0)} mm`} />
+          <StatCard label={tr("Maximum")} value={`${stats.maximum.toFixed(0)} mm`} />
         </div>
-      ) : <p className="mt-4 text-sm text-amber-200">The selected surfaces do not overlap along this section.</p>}
+      ) : <p className="mt-4 text-sm text-amber-200">{tr("The selected surfaces do not overlap along this section.")}</p>}
     </section>
   )
 }
 
 function AsbuiltSummary({ points, referenceSurfaceName, corridor, unitLabel }: { points: SectionSurveyPoint[]; referenceSurfaceName: string; corridor: number; unitLabel: string }) {
+  const tr = useTranslation()
   const differences = points.map((point) => point.differenceMm).filter((value): value is number => value !== null)
   let minimum = Number.POSITIVE_INFINITY
   let maximum = Number.NEGATIVE_INFINITY
@@ -505,13 +509,13 @@ function AsbuiltSummary({ points, referenceSurfaceName, corridor, unitLabel }: {
 
   return (
     <section className="rounded-2xl border border-violet-400/20 bg-violet-400/5 p-5">
-      <h4 className="font-semibold">As-built comparison</h4>
-      <p className="mt-1 text-sm text-slate-400">Points within ±{corridor.toFixed(2)} {unitLabel} · design reference {referenceSurfaceName || "not selected"}</p>
+      <h4 className="font-semibold">{tr("As-built comparison")}</h4>
+      <p className="mt-1 text-sm text-slate-400">{tr("Points within ±")}{corridor.toFixed(2)} {unitLabel} {tr("· design reference")} {referenceSurfaceName || "not selected"}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-4">
-        <StatCard label="Points" value={points.length.toLocaleString("en-NZ")} />
-        <StatCard label="Minimum Δ" value={differences.length ? `${minimum.toFixed(0)} mm` : "—"} />
-        <StatCard label="Average Δ" value={differences.length ? `${(total / differences.length).toFixed(0)} mm` : "—"} />
-        <StatCard label="Maximum Δ" value={differences.length ? `${maximum.toFixed(0)} mm` : "—"} />
+        <StatCard label={tr("Points")} value={points.length.toLocaleString("en-NZ")} />
+        <StatCard label={tr("Minimum Δ")} value={differences.length ? `${minimum.toFixed(0)} mm` : "—"} />
+        <StatCard label={tr("Average Δ")} value={differences.length ? `${(total / differences.length).toFixed(0)} mm` : "—"} />
+        <StatCard label={tr("Maximum Δ")} value={differences.length ? `${maximum.toFixed(0)} mm` : "—"} />
       </div>
     </section>
   )
@@ -527,10 +531,11 @@ function StatCard({ label, value }: { label: string; value: string }) {
 }
 
 function ProfileChart({ surfaces, surfaceColourIndices, samples, length, points, pointLayers, unitLabel }: { surfaces: LandXmlSurface[]; surfaceColourIndices: number[]; samples: Sample[]; length: number; points: SectionSurveyPoint[]; pointLayers: SurveyPointLayer[]; unitLabel: string }) {
+  const tr = useTranslation()
   const levels: number[] = []
   samples.forEach((sample) => sample.values.forEach((value) => { if (value !== null) levels.push(value) }))
   points.forEach((point) => levels.push(point.elevation))
-  if (!levels.length) return <p className="mt-8 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 text-amber-200">The section line does not cross readable surfaces or measured points.</p>
+  if (!levels.length) return <p className="mt-8 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 text-amber-200">{tr("The section line does not cross readable surfaces or measured points.")}</p>
 
   let minimum = Number.POSITIVE_INFINITY
   let maximum = Number.NEGATIVE_INFINITY
@@ -569,7 +574,7 @@ function ProfileChart({ surfaces, surfaceColourIndices, samples, length, points,
           </circle>
         ))}
       </svg>
-      <p className="mt-2 text-xs text-slate-400">Horizontal: distance along section ({unitLabel}) · Vertical: RL ({unitLabel})</p>
+      <p className="mt-2 text-xs text-slate-400">{tr("Horizontal: distance along section (")}{unitLabel}{tr(") · Vertical: RL (")}{unitLabel})</p>
 
       <div className="mt-4 flex flex-wrap gap-4 text-sm text-slate-300">
         {surfaces.map((surface, index) => <Legend key={surface.name} colour={surfaceColours[surfaceColourIndices[index] % surfaceColours.length]} label={surface.name} />)}
@@ -584,15 +589,16 @@ function Legend({ colour, label, point = false }: { colour: string; label: strin
 }
 
 function AsbuiltTable({ points, unitLabel }: { points: SectionSurveyPoint[]; unitLabel: string }) {
-  if (!points.length) return <p className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-slate-400">No as-built points fall inside the selected section corridor.</p>
+  const tr = useTranslation()
+  if (!points.length) return <p className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-slate-400">{tr("No as-built points fall inside the selected section corridor.")}</p>
   return (
     <section className="mt-7 overflow-hidden rounded-2xl border border-white/10">
       <div className="flex items-center justify-between bg-white/5 px-5 py-4">
-        <div><h4 className="font-semibold">Measured points in section</h4><p className="mt-1 text-xs text-slate-500">Showing {Math.min(points.length, 200).toLocaleString("en-NZ")} of {points.length.toLocaleString("en-NZ")}</p></div>
+        <div><h4 className="font-semibold">{tr("Measured points in section")}</h4><p className="mt-1 text-xs text-slate-500">{tr("Showing")} {Math.min(points.length, 200).toLocaleString("en-NZ")} of {points.length.toLocaleString("en-NZ")}</p></div>
       </div>
       <div className="max-h-80 overflow-auto">
         <table className="w-full min-w-[820px] text-left text-sm">
-          <thead className="sticky top-0 bg-slate-900 text-xs uppercase tracking-wider text-slate-500"><tr><th className="px-4 py-3">File</th><th className="px-4 py-3">Point</th><th className="px-4 py-3">Code</th><th className="px-4 py-3">Section offset</th><th className="px-4 py-3">Corridor offset</th><th className="px-4 py-3">As-built RL</th><th className="px-4 py-3">Reference RL</th><th className="px-4 py-3">Difference</th></tr></thead>
+          <thead className="sticky top-0 bg-slate-900 text-xs uppercase tracking-wider text-slate-500"><tr><th className="px-4 py-3">{tr("File")}</th><th className="px-4 py-3">{tr("Point")}</th><th className="px-4 py-3">{tr("Code")}</th><th className="px-4 py-3">{tr("Section offset")}</th><th className="px-4 py-3">{tr("Corridor offset")}</th><th className="px-4 py-3">{tr("As-built RL")}</th><th className="px-4 py-3">{tr("Reference RL")}</th><th className="px-4 py-3">{tr("Difference")}</th></tr></thead>
           <tbody className="divide-y divide-white/5">
             {points.slice(0, 200).map((point, index) => (
               <tr key={`${point.layerName}-${point.id}-${index}`} className="text-slate-300">

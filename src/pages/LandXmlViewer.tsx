@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import ProjectPanel from "../components/ProjectPanel"
 import { assertDocument } from "../lib/projectWorkspace"
@@ -88,6 +89,7 @@ function formatLevel(value: number | null) {
 }
 
 export default function LandXmlViewer() {
+  const tr = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const [document, setDocument] = useState<LandXmlDocument | null>(null)
@@ -193,8 +195,8 @@ export default function LandXmlViewer() {
   return (
     <div className="relative z-10 min-h-screen px-6 py-20 md:py-24">
       <PageSeo
-        title="LandXML Viewer Online for Surveyors | SurveyTool.io"
-        description="View LandXML surfaces online in full-detail plan, background map and interactive 3D. Inspect TIN faces, alignments and COGO points privately in your browser."
+        title={tr("LandXML Viewer Online for Surveyors | SurveyTool.io")}
+        description={tr("View LandXML surfaces online in full-detail plan, background map and interactive 3D. Inspect TIN faces, alignments and COGO points privately in your browser.")}
         canonicalUrl="https://www.surveytool.io/tools/landxml-viewer"
       />
 
@@ -204,7 +206,7 @@ export default function LandXmlViewer() {
           className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-slate-400 transition hover:text-cyan-300"
         >
           <ArrowLeft size={18} />
-          Back to home
+          {tr("Back to home")}
         </Link>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -213,17 +215,16 @@ export default function LandXmlViewer() {
               SurveyTool
             </p>
             <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-              LandXML Viewer
+              {tr("LandXML Viewer")}
             </h1>
             <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-400">
-              Inspect surfaces, alignments and points in sharp plan, map and 3D views.
-              Your file is processed locally in your browser.
+              {tr("Inspect surfaces, alignments and points in sharp plan, map and 3D views. Your file is processed locally in your browser.")}
             </p>
           </div>
 
           <div className="inline-flex w-fit items-center gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200">
             <ShieldCheck size={20} />
-            Processed privately in your browser
+            {tr("Processed privately in your browser")}
           </div>
         </div>
 
@@ -254,10 +255,10 @@ export default function LandXmlViewer() {
         >
           <Upload size={42} className="mx-auto text-cyan-300" />
           <h2 className="mt-5 text-2xl font-semibold">
-            {isReading ? progress.stage || "Reading LandXML…" : "Drop your LandXML file here"}
+            {isReading ? progress.stage || "Reading LandXML…" : tr("Drop your LandXML file here")}
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-slate-400">
-            Supports .xml and .landxml files up to 100 MB. The file never leaves your device.
+            {tr("Supports .xml and .landxml files up to 100 MB. The file never leaves your device.")}
           </p>
 
           {isReading && (
@@ -269,7 +270,7 @@ export default function LandXmlViewer() {
                 />
               </div>
               <p className="mt-2 text-xs text-slate-500">
-                {progress.percent}% · You can cancel by choosing another file
+                {progress.percent}{tr("% · You can cancel by choosing another file")}
               </p>
             </div>
           )}
@@ -280,7 +281,7 @@ export default function LandXmlViewer() {
               onClick={() => inputRef.current?.click()}
               className="rounded-full bg-cyan-400 px-7 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300"
             >
-              {isReading ? "Choose another file" : "Choose LandXML file"}
+              {isReading ? tr("Choose another file") : tr("Choose LandXML file")}
             </button>
             <button
               type="button"
@@ -288,7 +289,7 @@ export default function LandXmlViewer() {
               onClick={loadDemo}
               className="rounded-full border border-white/15 px-7 py-3 font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
             >
-              Load demo
+              {tr("Load demo")}
             </button>
           </div>
 
@@ -306,7 +307,7 @@ export default function LandXmlViewer() {
             role="alert"
             className="mt-6 rounded-2xl border border-rose-400/20 bg-rose-400/10 p-5 text-rose-200"
           >
-            <strong className="block">Could not open this file</strong>
+            <strong className="block">{tr("Could not open this file")}</strong>
             <span className="mt-1 block text-sm text-rose-200/80">{error}</span>
           </div>
         )}
@@ -320,7 +321,7 @@ export default function LandXmlViewer() {
                     <FileCode2 size={28} />
                   </div>
                   <div>
-                    <p className="text-sm text-slate-400">Loaded file</p>
+                    <p className="text-sm text-slate-400">{tr("Loaded file")}</p>
                     <h2 className="mt-1 break-all text-xl font-semibold">
                       {document.fileName}
                     </h2>
@@ -334,25 +335,25 @@ export default function LandXmlViewer() {
                   onClick={() => inputRef.current?.click()}
                   className="rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold transition hover:bg-white/10"
                 >
-                  Open another file
+                  {tr("Open another file")}
                 </button>
               </div>
             </section>
 
             <section>
-              <h2 className="text-xl font-semibold">File summary</h2>
+              <h2 className="text-xl font-semibold">{tr("File summary")}</h2>
               <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-                <SummaryCard icon={Mountain} value={document.surfaces.length} label="Surfaces" />
-                <SummaryCard icon={Layers3} value={geometry.points} label="TIN points" />
-                <SummaryCard icon={Layers3} value={geometry.faces} label="TIN faces" />
-                <SummaryCard icon={Route} value={document.alignments.length} label="Alignments" />
-                <SummaryCard icon={MapPin} value={document.cogoPoints.length} label="COGO points" />
+                <SummaryCard icon={Mountain} value={document.surfaces.length} label={tr("Surfaces")} />
+                <SummaryCard icon={Layers3} value={geometry.points} label={tr("TIN points")} />
+                <SummaryCard icon={Layers3} value={geometry.faces} label={tr("TIN faces")} />
+                <SummaryCard icon={Route} value={document.alignments.length} label={tr("Alignments")} />
+                <SummaryCard icon={MapPin} value={document.cogoPoints.length} label={tr("COGO points")} />
               </div>
             </section>
 
             {document.warnings.length > 0 && (
               <section className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 text-sm text-amber-200">
-                <h2 className="font-semibold">File notes</h2>
+                <h2 className="font-semibold">{tr("File notes")}</h2>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-amber-200/80">
                   {document.warnings.map((warning) => <li key={warning}>{warning}</li>)}
                 </ul>
@@ -363,14 +364,14 @@ export default function LandXmlViewer() {
 
             {showPreview ? (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2" aria-label="Preview mode">
-                  <button type="button" aria-pressed={previewMode !== "3d" && !mapIsVisible} onClick={() => choosePreviewMode("plan")} className={`rounded-full border px-5 py-2 text-sm font-semibold ${previewMode !== "3d" && !mapIsVisible ? "border-cyan-400/50 bg-cyan-400/15 text-cyan-200" : "border-white/15 text-slate-300"}`}>Plan view</button>
-                  <button type="button" aria-pressed={mapIsVisible} disabled={!selectedCrs} onClick={() => choosePreviewMode("map")} className={`rounded-full border px-5 py-2 text-sm font-semibold disabled:opacity-40 ${mapIsVisible ? "border-cyan-400/50 bg-cyan-400/15 text-cyan-200" : "border-white/15 text-slate-300"}`}>Map view</button>
-                  <button type="button" aria-pressed={previewMode === "3d"} disabled={!document.surfaces.some(surface => surface.faces.length > 0)} onClick={() => choosePreviewMode("3d")} className={`rounded-full border px-5 py-2 text-sm font-semibold disabled:opacity-40 ${previewMode === "3d" ? "border-cyan-400/50 bg-cyan-400/15 text-cyan-200" : "border-white/15 text-slate-300"}`}>3D view</button>
-                  {!selectedCrs && <span className="text-xs text-slate-400">Select a coordinate system to enable the background map.</span>}
+                <div className="flex flex-wrap items-center gap-2" aria-label={tr("Preview mode")}>
+                  <button type="button" aria-pressed={previewMode !== "3d" && !mapIsVisible} onClick={() => choosePreviewMode("plan")} className={`rounded-full border px-5 py-2 text-sm font-semibold ${previewMode !== "3d" && !mapIsVisible ? "border-cyan-400/50 bg-cyan-400/15 text-cyan-200" : "border-white/15 text-slate-300"}`}>{tr("Plan view")}</button>
+                  <button type="button" aria-pressed={mapIsVisible} disabled={!selectedCrs} onClick={() => choosePreviewMode("map")} className={`rounded-full border px-5 py-2 text-sm font-semibold disabled:opacity-40 ${mapIsVisible ? "border-cyan-400/50 bg-cyan-400/15 text-cyan-200" : "border-white/15 text-slate-300"}`}>{tr("Map view")}</button>
+                  <button type="button" aria-pressed={previewMode === "3d"} disabled={!document.surfaces.some(surface => surface.faces.length > 0)} onClick={() => choosePreviewMode("3d")} className={`rounded-full border px-5 py-2 text-sm font-semibold disabled:opacity-40 ${previewMode === "3d" ? "border-cyan-400/50 bg-cyan-400/15 text-cyan-200" : "border-white/15 text-slate-300"}`}>{tr("3D view")}</button>
+                  {!selectedCrs && <span className="text-xs text-slate-400">{tr("Select a coordinate system to enable the background map.")}</span>}
                 </div>
-                {previewMode === "3d" ? <Suspense fallback={<p role="status" className="p-6 text-sm text-slate-400">Preparing full-detail 3D surface…</p>}><LandXml3DView key={document.fileName} document={document} /></Suspense> : mapIsVisible && selectedCrs ? (
-                  <Suspense fallback={<p role="status" className="p-6 text-sm text-slate-400">Loading survey map…</p>}>
+                {previewMode === "3d" ? <Suspense fallback={<p role="status" className="p-6 text-sm text-slate-400">{tr("Preparing full-detail 3D surface…")}</p>}><LandXml3DView key={document.fileName} document={document} /></Suspense> : mapIsVisible && selectedCrs ? (
+                  <Suspense fallback={<p role="status" className="p-6 text-sm text-slate-400">{tr("Loading survey map…")}</p>}>
                     <SurveyMap fullDetail document={document} crs={selectedCrs} basemap={mapProject.settings.basemap} opacity={mapProject.settings.opacity} />
                   </Suspense>
                 ) : <LandXmlPreview document={document} />}
@@ -379,7 +380,7 @@ export default function LandXmlViewer() {
               <section className="rounded-3xl border border-white/10 bg-white/5 p-7 text-center">
                 <Eye size={34} className="mx-auto text-cyan-300" />
                 <h2 className="mt-4 text-xl font-semibold">
-                  {previewIsTooLarge ? "Map preview safely paused" : "Preview ready when you are"}
+                  {previewIsTooLarge ? tr("Map preview safely paused") : tr("Preview ready when you are")}
                 </h2>
                 <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-400">
                   {previewIsTooLarge
@@ -392,7 +393,7 @@ export default function LandXmlViewer() {
                     onClick={() => setShowPreview(true)}
                     className="mt-5 rounded-full bg-cyan-400 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
                   >
-                    Build interactive preview
+                    {tr("Build interactive preview")}
                   </button>
                 )}
               </section>
@@ -400,7 +401,7 @@ export default function LandXmlViewer() {
 
             <section className="grid gap-6 lg:grid-cols-2">
               <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
-                <h2 className="text-xl font-semibold">Surfaces</h2>
+                <h2 className="text-xl font-semibold">{tr("Surfaces")}</h2>
                 {document.surfaces.length > 0 ? (
                   <div className="mt-5 space-y-3">
                     {document.surfaces.map((surface, index) => (
@@ -410,21 +411,21 @@ export default function LandXmlViewer() {
                       >
                         <h3 className="font-semibold">{surface.name}</h3>
                         <div className="mt-3 grid grid-cols-2 gap-3 text-sm text-slate-400">
-                          <span>{formatNumber(Object.keys(surface.points).length)} points</span>
-                          <span>{formatNumber(surface.faces.length)} faces</span>
-                          <span>Min RL {formatLevel(surface.minElevation)}</span>
-                          <span>Max RL {formatLevel(surface.maxElevation)}</span>
+                          <span>{formatNumber(Object.keys(surface.points).length)} {tr("points")}</span>
+                          <span>{formatNumber(surface.faces.length)} {tr("faces")}</span>
+                          <span>{tr("Min RL")} {formatLevel(surface.minElevation)}</span>
+                          <span>{tr("Max RL")} {formatLevel(surface.maxElevation)}</span>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-4 text-slate-400">No surfaces found in this file.</p>
+                  <p className="mt-4 text-slate-400">{tr("No surfaces found in this file.")}</p>
                 )}
               </div>
 
               <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
-                <h2 className="text-xl font-semibold">Alignments</h2>
+                <h2 className="text-xl font-semibold">{tr("Alignments")}</h2>
                 {document.alignments.length > 0 ? (
                   <div className="mt-5 space-y-3">
                     {document.alignments.map((alignment, index) => (
@@ -434,17 +435,17 @@ export default function LandXmlViewer() {
                       >
                         <h3 className="font-semibold">{alignment.name}</h3>
                         <div className="mt-3 grid grid-cols-2 gap-3 text-sm text-slate-400">
-                          <span>Length {alignment.length?.toFixed(3) ?? "—"}</span>
-                          <span>Start CH {alignment.startStation?.toFixed(3) ?? "—"}</span>
+                          <span>{tr("Length")} {alignment.length?.toFixed(3) ?? "—"}</span>
+                          <span>{tr("Start CH")} {alignment.startStation?.toFixed(3) ?? "—"}</span>
                           <span className="col-span-2">
-                            {formatNumber(alignment.points.length)} preview vertices
+                            {formatNumber(alignment.points.length)} {tr("preview vertices")}
                           </span>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-4 text-slate-400">No alignments found in this file.</p>
+                  <p className="mt-4 text-slate-400">{tr("No alignments found in this file.")}</p>
                 )}
               </div>
             </section>

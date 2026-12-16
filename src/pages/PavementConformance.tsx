@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import ProjectPanel from "../components/ProjectPanel"
 import ReportDownloads from "../components/ReportDownloads"
@@ -509,6 +510,7 @@ function formatMillimetres(value: number) {
 }
 
 export default function PavementConformance() {
+  const tr = useTranslation()
   const bottomInputRef = useRef<HTMLInputElement>(null)
   const topInputRef = useRef<HTMLInputElement>(null)
   const [bottomFile, setBottomFile] =
@@ -726,8 +728,8 @@ export default function PavementConformance() {
   return (
     <div className="relative z-10 min-h-screen px-6 py-20 md:py-24">
       <PageSeo
-        title="Pavement FSL and Thickness Conformance Report | SurveyTool.io"
-        description="Compare asbuilt pavement points with an FSL LandXML surface, calculate alignment chainages and offsets, check layer thickness and export conformance reports."
+        title={tr("Pavement FSL and Thickness Conformance Report | SurveyTool.io")}
+        description={tr("Compare asbuilt pavement points with an FSL LandXML surface, calculate alignment chainages and offsets, check layer thickness and export conformance reports.")}
         canonicalUrl="https://www.surveytool.io/tools/pavement-conformance"
       />
 
@@ -752,7 +754,7 @@ export default function PavementConformance() {
           className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-slate-400 transition hover:text-cyan-300"
         >
           <ArrowLeft size={18} />
-          Back to home
+          {tr("Back to home")}
         </Link>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -761,29 +763,27 @@ export default function PavementConformance() {
               SurveyTool
             </p>
             <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-              Pavement Conformance Report
+              {tr("Pavement Conformance Report")}
             </h1>
             <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-400">
-              Check asbuilt pavement levels against the selected FSL design,
-              show alignment chainages and offsets, or compare bottom and top
-              surveys for constructed layer thickness.
+              {tr("Check asbuilt pavement levels against the selected FSL design, show alignment chainages and offsets, or compare bottom and top surveys for constructed layer thickness.")}
             </p>
           </div>
 
           <div className="inline-flex w-fit items-center gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200">
             <ShieldCheck size={20} />
-            Files stay inside your browser
+            {tr("Files stay inside your browser")}
           </div>
         </div>
 
         <section className="mt-10 grid gap-5 lg:grid-cols-2">
           <div className="space-y-3">
-            <label className="block text-sm text-slate-300">Bottom layer input<select aria-label="Bottom layer source" value={bottomState.mode} onChange={(event) => { setBottomState({ ...bottomState, mode: event.target.value as PavementBottomState["mode"] }); if (workspace.filter === "unassessed") updateWorkspace({ filter: "all" }) }} className="ml-3 rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-white"><option value="points">Survey points · CSV / TXT</option><option value="surface">Surface · LandXML</option></select></label>
-            {isBottomSurface ? <PavementBottomSurfaceInput key={`bottom-${designReset}`} state={bottomState} onChange={setBottomState} /> : <UploadCard title="1. Bottom layer survey (for thickness)" description="Subgrade, subbase, basecourse or lower pavement points. You can also choose a LandXML surface above. Optional for the FSL check." file={bottomFile} onChoose={() => bottomInputRef.current?.click()} onDrop={(event) => handleDrop(event, "bottom")} />}
+            <label className="block text-sm text-slate-300">{tr("Bottom layer input")}<select aria-label={tr("Bottom layer source")} value={bottomState.mode} onChange={(event) => { setBottomState({ ...bottomState, mode: event.target.value as PavementBottomState["mode"] }); if (workspace.filter === "unassessed") updateWorkspace({ filter: "all" }) }} className="ml-3 rounded-xl border border-white/15 bg-slate-950 px-4 py-2.5 text-white"><option value="points">{tr("Survey points · CSV / TXT")}</option><option value="surface">{tr("Surface · LandXML")}</option></select></label>
+            {isBottomSurface ? <PavementBottomSurfaceInput key={`bottom-${designReset}`} state={bottomState} onChange={setBottomState} /> : <UploadCard title={tr("1. Bottom layer survey (for thickness)")} description={tr("Subgrade, subbase, basecourse or lower pavement points. You can also choose a LandXML surface above. Optional for the FSL check.")} file={bottomFile} onChoose={() => bottomInputRef.current?.click()} onDrop={(event) => handleDrop(event, "bottom")} />}
           </div>
           <UploadCard
-            title="2. Top / asbuilt survey"
-            description="Measured pavement points to compare with the FSL design, or the top of the layer for thickness checks."
+            title={tr("2. Top / asbuilt survey")}
+            description={tr("Measured pavement points to compare with the FSL design, or the top of the layer for thickness checks.")}
             file={topFile}
             onChoose={() => topInputRef.current?.click()}
             onDrop={(event) => handleDrop(event, "top")}
@@ -796,7 +796,7 @@ export default function PavementConformance() {
             onClick={loadDemo}
             className="rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold transition hover:bg-white/10"
           >
-            Load demo data
+            {tr("Load demo data")}
           </button>
           {(bottomFile || topFile || bottomState.document || designState.alignmentDocument || designState.fslDocument) && (
             <button
@@ -805,7 +805,7 @@ export default function PavementConformance() {
               className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold transition hover:bg-white/10"
             >
               <RotateCcw size={16} />
-              Start over
+              {tr("Start over")}
             </button>
           )}
         </div>
@@ -832,7 +832,7 @@ export default function PavementConformance() {
             role="alert"
             className="mt-6 rounded-2xl border border-rose-400/20 bg-rose-400/10 p-5 text-rose-200"
           >
-            <strong className="block">Could not read this file</strong>
+            <strong className="block">{tr("Could not read this file")}</strong>
             <span className="mt-1 block text-sm text-rose-200/80">
               {error}
             </span>
@@ -841,7 +841,7 @@ export default function PavementConformance() {
 
         {(bottomFile?.warnings.length || topFile?.warnings.length) ? (
           <section className="mt-6 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 text-sm text-amber-200">
-            <h2 className="font-semibold">File notes</h2>
+            <h2 className="font-semibold">{tr("File notes")}</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-amber-200/80">
               {[
                 ...(bottomFile?.warnings ?? []),
@@ -862,25 +862,25 @@ export default function PavementConformance() {
               <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
                 <div>
                   <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">
-                    Conformance settings
+                    {tr("Conformance settings")}
                   </p>
                   <h2 className="mt-2 text-2xl font-semibold">
-                    Thickness acceptance and point matching
+                    {tr("Thickness acceptance and point matching")}
                   </h2>
-                  {isBottomSurface && <p className="mt-2 text-sm text-slate-400">Bottom RL comes from the selected TIN at each top/asbuilt point’s XY. Point-ID and nearest-point matching are not used.</p>}
+                  {isBottomSurface && <p className="mt-2 text-sm text-slate-400">{tr("Bottom RL comes from the selected TIN at each top/asbuilt point’s XY. Point-ID and nearest-point matching are not used.")}</p>}
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <label className="text-sm text-slate-300"><span className="mb-2 block">Thickness rule</span><select aria-label="Thickness acceptance rule" value={thicknessRule} onChange={(event) => setThicknessRule(event.target.value as ThicknessRule)} className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-2.5 text-white outline-none focus:border-cyan-400"><option value="minimum">Minimum only · no upper limit</option><option value="target-tolerance">Target ± tolerance</option></select></label>
+                  <label className="text-sm text-slate-300"><span className="mb-2 block">{tr("Thickness rule")}</span><select aria-label={tr("Thickness acceptance rule")} value={thicknessRule} onChange={(event) => setThicknessRule(event.target.value as ThicknessRule)} className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-2.5 text-white outline-none focus:border-cyan-400"><option value="minimum">{tr("Minimum only · no upper limit")}</option><option value="target-tolerance">{tr("Target ± tolerance")}</option></select></label>
                   <NumberControl
-                    label={thicknessRule === "minimum" ? "Minimum thickness (mm)" : "Target thickness (mm)"}
+                    label={thicknessRule === "minimum" ? tr("Minimum thickness (mm)") : tr("Target thickness (mm)")}
                     value={targetThicknessMm}
                     minimum={0}
                     step={1}
                     onChange={setTargetThicknessMm}
                   />
                   {thicknessRule === "target-tolerance" && <NumberControl
-                    label="Allowed ± (mm)"
+                    label={tr("Allowed ± (mm)")}
                     value={toleranceMm}
                     minimum={0}
                     step={1}
@@ -888,14 +888,14 @@ export default function PavementConformance() {
                   />}
                   {!isBottomSurface && <>
                   <NumberControl
-                    label="XY tolerance (m)"
+                    label={tr("XY tolerance (m)")}
                     value={coordinateTolerance}
                     minimum={0.001}
                     step={0.01}
                     onChange={setCoordinateTolerance}
                   />
                   <label className="text-sm text-slate-300">
-                    <span className="mb-2 block">Match points by</span>
+                    <span className="mb-2 block">{tr("Match points by")}</span>
                     <select
                       value={matchMode}
                       onChange={(event) =>
@@ -903,30 +903,30 @@ export default function PavementConformance() {
                       }
                       className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-2.5 text-white outline-none focus:border-cyan-400"
                     >
-                      <option value="auto">ID, then coordinates</option>
-                      <option value="point-id">Point ID only</option>
-                      <option value="coordinate">Coordinates only</option>
+                      <option value="auto">{tr("ID, then coordinates")}</option>
+                      <option value="point-id">{tr("Point ID only")}</option>
+                      <option value="coordinate">{tr("Coordinates only")}</option>
                     </select>
                   </label>
                   </>}
                 </div>
               </div>
-              <p className="mt-4 text-sm text-cyan-200">{thicknessAcceptanceLabel(targetThicknessMm, toleranceMm, thicknessRule)}. {thicknessRule === "minimum" ? "At or above the minimum passes; anything below fails." : "Thickness must fall within the target ± tolerance."} FSL point-level conformance uses its separate lower / upper tolerances above.</p>
+              <p className="mt-4 text-sm text-cyan-200">{thicknessAcceptanceLabel(targetThicknessMm, toleranceMm, thicknessRule)}. {thicknessRule === "minimum" ? tr("At or above the minimum passes; anything below fails.") : tr("Thickness must fall within the target ± tolerance.")} {tr("FSL point-level conformance uses its separate lower / upper tolerances above.")}</p>
             </section>
 
-            <section className="rounded-3xl border border-white/10 bg-white/5 p-5" aria-label="Thickness point filters">
-              <div className="flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-xl font-semibold">Thickness point filters</h2><p className="mt-2 text-sm text-slate-400">Map, table, summary and report downloads follow this filter.</p></div><label className="text-sm text-slate-300">Filter cutoff (mm)<input aria-label="Thickness filter cutoff (mm)" type="number" min="0" step="1" value={cutoffMm} onChange={(event) => { if (Number.isFinite(event.target.valueAsNumber) && event.target.valueAsNumber >= 0) updateWorkspace({ cutoffMm: event.target.valueAsNumber }) }} className="ml-3 w-28 rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-white" /></label></div>
-              <div className="mt-4 flex flex-wrap gap-3">{([["all", "All points"], ["below", `Below ${cutoffMm} mm`], ["at-above", `At / above ${cutoffMm} mm`], ["outside", thicknessRule === "minimum" ? "Below required minimum" : "Outside tolerance"], ...(isBottomSurface ? [["unassessed", "Unassessed"]] : [])] as Array<[ThicknessFilter, string]>).map(([value, label]) => <button key={value} type="button" aria-pressed={workspace.filter === value} onClick={() => updateWorkspace({ filter: value })} className={`rounded-full border px-4 py-2 text-sm ${workspace.filter === value ? "border-cyan-300 bg-cyan-300 text-slate-950" : "border-white/20 text-slate-300"}`}>{label}</button>)}{workspace.cutoffMm !== null && <button type="button" className="text-xs text-slate-400 underline" onClick={() => updateWorkspace({ cutoffMm: null })}>Follow required thickness</button>}</div>
-              <p className="mt-3 text-xs text-slate-400">Showing {(filteredResults.length + visibleUnassessed.length).toLocaleString()} of {(isBottomSurface ? topFile.points.length : comparison?.results.length ?? 0).toLocaleString()} {isBottomSurface ? "top/asbuilt points" : "matched points"}. {workspace.cutoffMm === null ? "Cutoff follows the required thickness." : "Custom filter cutoff; the thickness acceptance rule is unchanged."}</p>
+            <section className="rounded-3xl border border-white/10 bg-white/5 p-5" aria-label={tr("Thickness point filters")}>
+              <div className="flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-xl font-semibold">{tr("Thickness point filters")}</h2><p className="mt-2 text-sm text-slate-400">{tr("Map, table, summary and report downloads follow this filter.")}</p></div><label className="text-sm text-slate-300">{tr("Filter cutoff (mm)")}<input aria-label={tr("Thickness filter cutoff (mm)")} type="number" min="0" step="1" value={cutoffMm} onChange={(event) => { if (Number.isFinite(event.target.valueAsNumber) && event.target.valueAsNumber >= 0) updateWorkspace({ cutoffMm: event.target.valueAsNumber }) }} className="ml-3 w-28 rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-white" /></label></div>
+              <div className="mt-4 flex flex-wrap gap-3">{([["all", "All points"], ["below", `Below ${cutoffMm} mm`], ["at-above", `At / above ${cutoffMm} mm`], ["outside", thicknessRule === "minimum" ? "Below required minimum" : "Outside tolerance"], ...(isBottomSurface ? [["unassessed", "Unassessed"]] : [])] as Array<[ThicknessFilter, string]>).map(([value, label]) => <button key={value} type="button" aria-pressed={workspace.filter === value} onClick={() => updateWorkspace({ filter: value })} className={`rounded-full border px-4 py-2 text-sm ${workspace.filter === value ? "border-cyan-300 bg-cyan-300 text-slate-950" : "border-white/20 text-slate-300"}`}>{label}</button>)}{workspace.cutoffMm !== null && <button type="button" className="text-xs text-slate-400 underline" onClick={() => updateWorkspace({ cutoffMm: null })}>{tr("Follow required thickness")}</button>}</div>
+              <p className="mt-3 text-xs text-slate-400">{tr("Showing")} {(filteredResults.length + visibleUnassessed.length).toLocaleString()} of {(isBottomSurface ? topFile.points.length : comparison?.results.length ?? 0).toLocaleString()} {isBottomSurface ? tr("top/asbuilt points") : tr("matched points")}. {workspace.cutoffMm === null ? tr("Cutoff follows the required thickness.") : tr("Custom filter cutoff; the thickness acceptance rule is unchanged.")}</p>
             </section>
 
-            {surfaceBusy ? <section role="status" className="rounded-3xl border border-cyan-300/20 bg-cyan-300/5 p-6 text-cyan-100">Checking top points against bottom TIN… {currentSurfaceWork?.percent ?? 0}%</section> : surfaceError ? <section role="alert" className="rounded-3xl border border-amber-400/20 bg-amber-400/5 p-6 text-amber-200">{surfaceError}</section> : comparison && (comparison.results.length > 0 || unassessed.length > 0) && statistics ? (
+            {surfaceBusy ? <section role="status" className="rounded-3xl border border-cyan-300/20 bg-cyan-300/5 p-6 text-cyan-100">{tr("Checking top points against bottom TIN…")} {currentSurfaceWork?.percent ?? 0}%</section> : surfaceError ? <section role="alert" className="rounded-3xl border border-amber-400/20 bg-amber-400/5 p-6 text-amber-200">{surfaceError}</section> : comparison && (comparison.results.length > 0 || unassessed.length > 0) && statistics ? (
               <>
                 <section>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                       <h2 className="text-2xl font-semibold">
-                        Thickness summary · current filter
+                        {tr("Thickness summary · current filter")}
                       </h2>
                       <p className="mt-2 text-sm text-slate-400">
                         {thicknessAcceptanceLabel(targetThicknessMm, toleranceMm, thicknessRule)}
@@ -938,37 +938,37 @@ export default function PavementConformance() {
                       className="inline-flex items-center justify-center gap-2 rounded-full bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
                     >
                       <Download size={17} />
-                      Download CSV report
+                      {tr("Download CSV report")}
                     </button>
                   </div>
 
                   <div className="mt-5"><ReportDownloads report={structuredReport}/></div>
                   <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
                     <SummaryCard
-                      label="Visible"
+                      label={tr("Visible")}
                       value={(filteredResults.length + visibleUnassessed.length).toLocaleString("en-NZ")}
                     />
                     <SummaryCard
-                      label="Passed"
+                      label={tr("Passed")}
                       value={statistics.passed.toLocaleString("en-NZ")}
                       tone="pass"
                     />
                     <SummaryCard
-                      label="Failed"
+                      label={tr("Failed")}
                       value={statistics.failed.toLocaleString("en-NZ")}
                       tone="fail"
                     />
                     <SummaryCard
-                      label="Compliance"
+                      label={tr("Compliance")}
                       value={filteredResults.length ? `${statistics.compliance.toFixed(1)}%` : "—"}
                       tone={filteredResults.length && statistics.failed === 0 ? "pass" : "neutral"}
                     />
                     <SummaryCard
-                      label="Average"
+                      label={tr("Average")}
                       value={filteredResults.length ? `${statistics.average.toFixed(0)} mm` : "—"}
                     />
                     <SummaryCard
-                      label="Range"
+                      label={tr("Range")}
                       value={filteredResults.length ? `${statistics.minimum.toFixed(0)}–${statistics.maximum.toFixed(0)} mm` : "—"}
                     />
                   </div>
@@ -978,22 +978,22 @@ export default function PavementConformance() {
                     <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">
                       <AlertTriangle size={19} className="mt-0.5 shrink-0" />
                       <span>
-                        {comparison.unmatchedBottom.toLocaleString("en-NZ")} bottom and {" "}
-                        {comparison.unmatchedTop.toLocaleString("en-NZ")} top point(s) were not matched. Adjust the matching method or XY tolerance if required.
+                        {comparison.unmatchedBottom.toLocaleString("en-NZ")} {tr("bottom and")} {" "}
+                        {comparison.unmatchedTop.toLocaleString("en-NZ")} {tr("top point(s) were not matched. Adjust the matching method or XY tolerance if required.")}
                       </span>
                     </div>
                   )}
                 </section>
 
-                {unassessed.length > 0 && <p role="status" className="rounded-2xl border border-slate-400/20 bg-slate-400/5 p-4 text-sm text-slate-300">{unassessed.length.toLocaleString()} top point(s) have no reliable bottom TIN level and remain unassessed. Grey points are shown under All points or Unassessed; thickness filters exclude them.</p>}
+                {unassessed.length > 0 && <p role="status" className="rounded-2xl border border-slate-400/20 bg-slate-400/5 p-4 text-sm text-slate-300">{unassessed.length.toLocaleString()} {tr("top point(s) have no reliable bottom TIN level and remain unassessed. Grey points are shown under All points or Unassessed; thickness filters exclude them.")}</p>}
                 <ConformanceMap unassessed={visibleUnassessed} bottomDocument={bottomDocument} results={filteredResults} settings={mapSettings} onChange={updateMapSettings} storageFailed={mapStorageFailed} workspace={workspace} onWorkspaceChange={updateWorkspace} document={selectedDocument} design={designState} targetMm={targetThicknessMm} toleranceMm={toleranceMm} thicknessRule={thicknessRule} scope={filterLabel} />
                 <ResultsTable results={filteredResults} unassessed={visibleUnassessed} thicknessRule={thicknessRule} />
               </>
             ) : (
               <section className="rounded-3xl border border-amber-400/20 bg-amber-400/5 p-6 text-amber-200">
-                <h2 className="font-semibold">No matched points</h2>
+                <h2 className="font-semibold">{tr("No matched points")}</h2>
                 <p className="mt-2 text-sm text-amber-200/80">
-                  {isBottomSurface ? "Select a usable bottom TIN and load the top/asbuilt point file. Points outside the surface are not extrapolated." : "Increase the XY tolerance or switch the matching method. Point ID matching requires the same IDs in both files."}
+                  {isBottomSurface ? tr("Select a usable bottom TIN and load the top/asbuilt point file. Points outside the surface are not extrapolated.") : tr("Increase the XY tolerance or switch the matching method. Point ID matching requires the same IDs in both files.")}
                 </p>
               </section>
             )}
@@ -1019,6 +1019,7 @@ function UploadCard({
   onChoose,
   onDrop,
 }: UploadCardProps) {
+  const tr = useTranslation()
   return (
     <div
       onDragOver={(event) => event.preventDefault()}
@@ -1041,7 +1042,7 @@ function UploadCard({
                 {file.name}
               </p>
               <p className="mt-1 text-sm text-emerald-200/70">
-                {file.points.length.toLocaleString("en-NZ")} readable points
+                {file.points.length.toLocaleString("en-NZ")} {tr("readable points")}
               </p>
             </div>
           )}
@@ -1051,7 +1052,7 @@ function UploadCard({
             onClick={onChoose}
             className="mt-5 rounded-full bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
           >
-            {file ? "Replace file" : "Choose CSV or TXT"}
+            {file ? tr("Replace file") : tr("Choose CSV or TXT")}
           </button>
         </div>
       </div>
@@ -1122,22 +1123,24 @@ function SummaryCard({
 function ConformanceMap({ unassessed, bottomDocument, results, settings, onChange, storageFailed, workspace, onWorkspaceChange, document, design, targetMm, toleranceMm, thicknessRule, scope }: {
   unassessed: UnassessedThicknessPoint[]; bottomDocument?: LandXmlDocument; results: ConformanceResult[]; settings: MapProjectSettings; onChange: (settings: MapProjectSettings) => void; storageFailed: boolean; workspace: PavementWorkspaceState; onWorkspaceChange: (patch: Partial<PavementWorkspaceState>) => void; document?: LandXmlDocument; design: PavementDesignState; targetMm: number; toleranceMm: number; thicknessRule: ThicknessRule; scope: string
 }) {
+  const tr = useTranslation()
   const [catalogue, setCatalogue] = useState<MapCrs[]>([]), [catalogueError, setCatalogueError] = useState(""), [retry, setRetry] = useState(0)
   useEffect(() => { let active = true; setCatalogueError(""); loadCrsCatalogue().then((value) => { if (active) setCatalogue(value) }).catch(() => { if (active) setCatalogueError("The coordinate-system catalogue could not load.") }); return () => { active = false } }, [retry])
   const crs = catalogue.find((entry) => entry.code === settings.defaultCrs)
   const geometry = useMemo(() => buildPavementMapGeometry(results, toleranceMm, unassessed, thicknessRule), [results, toleranceMm, unassessed, thicknessRule])
   const points = useMemo<PavementMeasurement[]>(() => [...results.map((row) => ({ id: row.id, easting: row.easting, northing: row.northing, elevation: row.topElevation, code: row.code, thicknessMm: row.thicknessMm, deviationMm: row.deviationMm, status: thicknessClass(row, toleranceMm, thicknessRule), colour: pavementThicknessColours[thicknessClass(row, toleranceMm, thicknessRule)], bottom: { easting: row.bottomEasting, northing: row.bottomNorthing, elevation: row.bottomElevation } })), ...unassessed.map((row) => ({ id: row.id, easting: row.easting, northing: row.northing, elevation: row.topElevation, code: row.code, status: `UNASSESSED · ${row.reason}`, colour: "#94a3b8" }))], [results, toleranceMm, unassessed, thicknessRule])
-  return <section className="min-w-0 space-y-5 rounded-3xl border border-white/10 bg-white/5 p-5 md:p-6" aria-label="Pavement thickness map">
-    <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-2xl font-semibold">Thickness conformance map</h2><div className="flex flex-wrap gap-4 text-xs">{Object.entries(geometry.pointColours ?? pavementThicknessColours).map(([label, colour]) => <span key={label} className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-full" style={{ backgroundColor: colour }} />{label}</span>)}</div></div>
-    <p className="text-sm text-slate-400">{scope}. {thicknessRule === "minimum" ? "Blue points meet or exceed the minimum; red points are below it. No upper thickness limit." : "Colour limits use target ± tolerance."} Larger red dots indicate a greater thickness shortfall. Numbers show thickness in millimetres.</p>
-    <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"><CrsPicker label="Pavement survey (both files)" value={settings.defaultCrs} catalogue={catalogue} loading={!catalogue.length && !catalogueError} onChange={(code) => onChange({ ...settings, defaultCrs: code })} note="Choose the common metre survey grid used by the points, alignment, FSL and DXF strings. No input coordinates or heights are converted." /><div className="space-y-4 rounded-2xl border border-white/10 bg-slate-950/40 p-4"><label className="block text-sm text-slate-300">Background<select aria-label="Pavement background" value={settings.basemap} onChange={(event) => onChange({ ...settings, basemap: event.target.value as Basemap })} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-3 text-sm"><option value="street">Street map</option><option value="aerial">Aerial / satellite (Esri)</option><option value="none">Source-grid plan</option></select></label><label className="block text-xs text-slate-300">Point opacity · {settings.opacity}%<input aria-label="Pavement point opacity" type="range" min="0" max="100" value={settings.opacity} onChange={(event) => onChange({ ...settings, opacity: Number(event.target.value) })} className="mt-3 w-full accent-cyan-400" /></label><p className="text-xs text-slate-400">{storageFailed ? "Map preferences could not be saved on this device." : "Map preferences, DXF layers and filters are included in saved projects."}</p></div></div>
-    {catalogueError && <p role="alert" className="text-sm text-amber-200">{catalogueError} <button type="button" className="underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>}
-    {results.length === 0 && unassessed.length === 0 && <p role="status" className="text-sm text-amber-200">No points match this thickness filter. Choose All points or change the cutoff.</p>}
+  return <section className="min-w-0 space-y-5 rounded-3xl border border-white/10 bg-white/5 p-5 md:p-6" aria-label={tr("Pavement thickness map")}>
+    <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-2xl font-semibold">{tr("Thickness conformance map")}</h2><div className="flex flex-wrap gap-4 text-xs">{Object.entries(geometry.pointColours ?? pavementThicknessColours).map(([label, colour]) => <span key={label} className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-full" style={{ backgroundColor: colour }} />{label}</span>)}</div></div>
+    <p className="text-sm text-slate-400">{scope}. {thicknessRule === "minimum" ? tr("Blue points meet or exceed the minimum; red points are below it. No upper thickness limit.") : tr("Colour limits use target ± tolerance.")} {tr("Larger red dots indicate a greater thickness shortfall. Numbers show thickness in millimetres.")}</p>
+    <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"><CrsPicker label={tr("Pavement survey (both files)")} value={settings.defaultCrs} catalogue={catalogue} loading={!catalogue.length && !catalogueError} onChange={(code) => onChange({ ...settings, defaultCrs: code })} note={tr("Choose the common metre survey grid used by the points, alignment, FSL and DXF strings. No input coordinates or heights are converted.")} /><div className="space-y-4 rounded-2xl border border-white/10 bg-slate-950/40 p-4"><label className="block text-sm text-slate-300">{tr("Background")}<select aria-label={tr("Pavement background")} value={settings.basemap} onChange={(event) => onChange({ ...settings, basemap: event.target.value as Basemap })} className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-3 text-sm"><option value="street">{tr("Street map")}</option><option value="aerial">{tr("Aerial / satellite (Esri)")}</option><option value="none">{tr("Source-grid plan")}</option></select></label><label className="block text-xs text-slate-300">{tr("Point opacity ·")} {settings.opacity}%<input aria-label={tr("Pavement point opacity")} type="range" min="0" max="100" value={settings.opacity} onChange={(event) => onChange({ ...settings, opacity: Number(event.target.value) })} className="mt-3 w-full accent-cyan-400" /></label><p className="text-xs text-slate-400">{storageFailed ? tr("Map preferences could not be saved on this device.") : tr("Map preferences, DXF layers and filters are included in saved projects.")}</p></div></div>
+    {catalogueError && <p role="alert" className="text-sm text-amber-200">{catalogueError} <button type="button" className="underline" onClick={() => setRetry((value) => value + 1)}>{tr("Retry")}</button></p>}
+    {results.length === 0 && unassessed.length === 0 && <p role="status" className="text-sm text-amber-200">{tr("No points match this thickness filter. Choose All points or change the cutoff.")}</p>}
     <PavementFieldMap geometry={geometry} document={document} bottomDocument={bottomDocument} points={points} settings={settings} crs={crs} state={workspace} onChange={onWorkspaceChange} alignmentName={design.alignmentName} interval={design.labelInterval} mode="thickness" scope={scope} datum={design.datum} criteria={{ targetMm, toleranceMm, thicknessRule }} />
   </section>
 }
 
 function ResultsTable({ results, unassessed, thicknessRule }: { results: ConformanceResult[]; unassessed: UnassessedThicknessPoint[]; thicknessRule: ThicknessRule }) {
+  const tr = useTranslation()
   const rows = [...results.map((row) => ({ ...row, reason: "" })), ...unassessed.map((row) => ({ ...row, bottomElevation: null, thicknessMm: null, deviationMm: null, status: "unassessed" }))]
   const displayedResults = rows.slice(0, 500)
 
@@ -1145,15 +1148,15 @@ function ResultsTable({ results, unassessed, thicknessRule }: { results: Conform
     <section className="rounded-3xl border border-white/10 bg-white/5 p-5 md:p-6">
       <div>
         <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">
-          Point results
+          {tr("Point results")}
         </p>
         <h2 className="mt-2 text-2xl font-semibold">
-          Pavement point results
+          {tr("Pavement point results")}
         </h2>
         <p className="mt-2 text-sm text-slate-400">
-          Showing {displayedResults.length.toLocaleString("en-NZ")} of {" "}
-          {rows.length.toLocaleString("en-NZ")} points in the current filter. Report downloads include every point in this filter.
-          {" "}Status uses unrounded thickness; displayed thicknesses are rounded to 0.1 mm.
+          {tr("Showing")} {displayedResults.length.toLocaleString("en-NZ")} of {" "}
+          {rows.length.toLocaleString("en-NZ")} {tr("points in the current filter. Report downloads include every point in this filter.")}
+          {" "}{tr("Status uses unrounded thickness; displayed thicknesses are rounded to 0.1 mm.")}
         </p>
       </div>
 
@@ -1161,14 +1164,14 @@ function ResultsTable({ results, unassessed, thicknessRule }: { results: Conform
         <table className="min-w-full divide-y divide-white/10 text-left text-sm">
           <thead className="bg-slate-950/80 text-xs uppercase tracking-[0.14em] text-slate-500">
             <tr>
-              <TableHeader>Point</TableHeader>
-              <TableHeader>Easting</TableHeader>
-              <TableHeader>Northing</TableHeader>
-              <TableHeader>Bottom RL</TableHeader>
-              <TableHeader>Top RL</TableHeader>
-              <TableHeader>Thickness</TableHeader>
-              <TableHeader>{thicknessRule === "minimum" ? "Difference from minimum" : "Deviation from target"}</TableHeader>
-              <TableHeader>Status</TableHeader>
+              <TableHeader>{tr("Point")}</TableHeader>
+              <TableHeader>{tr("Easting")}</TableHeader>
+              <TableHeader>{tr("Northing")}</TableHeader>
+              <TableHeader>{tr("Bottom RL")}</TableHeader>
+              <TableHeader>{tr("Top RL")}</TableHeader>
+              <TableHeader>{tr("Thickness")}</TableHeader>
+              <TableHeader>{thicknessRule === "minimum" ? tr("Difference from minimum") : tr("Deviation from target")}</TableHeader>
+              <TableHeader>{tr("Status")}</TableHeader>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">

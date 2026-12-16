@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/language"
 import { Link } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 import type { ReactNode } from "react"
@@ -165,6 +166,7 @@ function Refunds() {
 }
 
 export default function Legal({ doc }: { doc: Doc }) {
+  const language = useLanguage()
   const { title, description } = titles[doc]
   const body = doc === "terms" ? <Terms /> : doc === "privacy" ? <Privacy /> : <Refunds />
   return (
@@ -172,15 +174,19 @@ export default function Legal({ doc }: { doc: Doc }) {
       <PageSeo title={`${title} | SurveyTool.io`} description={description} canonicalUrl={`https://www.surveytool.io/${doc}`} />
       <Navbar />
       <article className="mx-auto max-w-3xl px-6 pb-20 pt-32 lg:px-8">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Back to tools</Link>
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> {language === "tr" ? "Araçlara dön" : "Back to tools"}</Link>
+        {language === "tr" && <p className="mt-4 text-sm text-slate-300">Bu belgenin İngilizce sürümü aşağıdadır.</p>}
+        <div lang="en">
         <h1 className="mt-6 text-4xl font-bold tracking-tight">{title}</h1>
         <p className="mt-3 text-sm text-slate-400">Effective {legal.effective}</p>
         {body}
         <p className="mt-12 border-t border-white/10 pt-6 text-sm text-slate-400">
           See also: <Link to="/terms" className="text-cyan-300 hover:underline">Terms of Service</Link> · <Link to="/privacy" className="text-cyan-300 hover:underline">Privacy Policy</Link> · <Link to="/refunds" className="text-cyan-300 hover:underline">Refund and Cancellation Policy</Link>
         </p>
+        </div>
       </article>
       <Footer />
     </div>
   )
 }
+

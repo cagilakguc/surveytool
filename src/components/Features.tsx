@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import FeatureCard from "./FeatureCard"
 
 import {
@@ -84,6 +85,7 @@ const features: Feature[] = [
 ]
 
 export default function Features() {
+  const tr = useTranslation()
   return (
     <section
       id="tools"
@@ -91,15 +93,15 @@ export default function Features() {
     >
       <div className="mb-12 text-center">
         <p className="text-sm font-semibold uppercase tracking-[0.3em] text-cyan-300">
-          Tools
+          {tr("Tools")}
         </p>
 
         <h2 className="mt-4 text-4xl font-bold tracking-tight md:text-5xl">
-          Powerful tools for modern surveyors
+          {tr("Powerful tools for modern surveyors")}
         </h2>
 
         <p className="mx-auto mt-5 max-w-2xl text-slate-400">
-          Fast, browser-based utilities for the jobs surveyors repeat every week.
+          {tr("Fast, browser-based utilities for the jobs surveyors repeat every week.")}
         </p>
       </div>
 

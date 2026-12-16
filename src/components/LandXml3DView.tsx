@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { useMemo, useState } from "react";
 import type { LandXmlDocument } from "../lib/landxml";
 import { landXmlTerrainMesh } from "../lib/landxmlDisplay";
@@ -8,6 +9,7 @@ export default function LandXml3DView({
 }: {
   document: LandXmlDocument;
 }) {
+  const tr = useTranslation()
   const [selected, setSelected] = useState(0);
   const active = Math.min(selected, Math.max(0, document.surfaces.length - 1));
   const surface = document.surfaces[active];
@@ -28,16 +30,15 @@ export default function LandXml3DView({
     <section className="space-y-4 rounded-3xl border border-white/10 bg-white/5 p-5 md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold">3D surface</h2>
+          <h2 className="text-2xl font-semibold">{tr("3D surface")}</h2>
           <p className="mt-2 text-sm text-slate-400">
-            Rotate and zoom the complete TIN. Lighting is smoothed; survey
-            coordinates and elevations stay unchanged.
+            {tr("Rotate and zoom the complete TIN. Lighting is smoothed; survey coordinates and elevations stay unchanged.")}
           </p>
         </div>
         <label className="text-sm text-slate-300">
-          Surface
+          {tr("Surface")}
           <select
-            aria-label="3D surface"
+            aria-label={tr("3D surface")}
             className="ml-3 max-w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2"
             value={active}
             onChange={(e) => setSelected(Number(e.target.value))}
@@ -61,16 +62,16 @@ export default function LandXml3DView({
       {result.mesh && (
         <>
           <p className="text-sm text-slate-300">
-            {result.mesh.vertices.length.toLocaleString()} vertices ·{" "}
-            {result.mesh.faces.length.toLocaleString()} triangles · RL{" "}
+            {result.mesh.vertices.length.toLocaleString()} {tr("vertices ·")}{" "}
+            {result.mesh.faces.length.toLocaleString()} {tr("triangles · RL")}{" "}
             {result.mesh.minZ.toFixed(3)}–{result.mesh.maxZ.toFixed(3)}{" "}
             {document.units}
           </p>
           <TerrainViewer
             mesh={result.mesh}
             smooth
-            label="Interactive 3D LandXML surface; drag to rotate, pinch or scroll to zoom"
-            caption="Source elevations retained. Vertical exaggeration changes the display only."
+            label={tr("Interactive 3D LandXML surface; drag to rotate, pinch or scroll to zoom")}
+            caption={tr("Source elevations retained. Vertical exaggeration changes the display only.")}
             fallbackFaceLimit={60000}
           />
           {result.mesh.warnings.map((w) => (
