@@ -4,7 +4,7 @@ Browser-based tools for survey file conversion and civil engineering checks. Bui
 
 ## Tools
 
-- Auto Linework (`/tools/auto-linework`): joins coded shots in any order into strings, outlines, fitted circles and rectangles, with a preview for breaking and joining lines. A 12d XML map file can set line or point and the layer colour for each code. Check with `npm run test:linework`.
+- Auto Linework (`/tools/auto-linework`): joins coded shots in any order into strings, outlines, fitted circles and rectangles, with a preview for breaking and joining lines. A code list (12d XML map file, CSV or .xlsx) sets what each code draws, and the setup can be saved as a file to share. Check with `npm run test:linework`.
 - CSV to DXF with column mapping, optional heights/codes, labels and R12-compatible layers.
 - LandXML viewer with surface, alignment and point previews.
 - Global street and aerial backgrounds in LandXML Viewer and Surface Compare, with searchable EPSG selection and map preferences saved per project on the current device.

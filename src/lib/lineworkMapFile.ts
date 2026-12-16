@@ -2,7 +2,7 @@ import { defaultLidSize, defaultLineGap } from "./autoLinework"
 import type { LineRule } from "./autoLinework"
 
 export type MapCode = { key: string; name: string; colour: string; rule: LineRule }
-export type CodeMap = { fileName: string; codes: Record<string, MapCode> }
+export type CodeMap = { fileName: string; codes: Record<string, MapCode>; unclear?: string[]; repeated?: string[] }
 
 const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }
 const decode = (text: string) => text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, name: string) => {
@@ -45,4 +45,7 @@ export function parseMapFile(text: string, fileName: string): CodeMap {
 
 const cadColours: Record<string, number> = { red: 1, yellow: 2, green: 3, cyan: 4, blue: 5, magenta: 6, white: 7, grey: 8, gray: 8, orange: 30, brown: 34, purple: 200, "off yellow": 51, "dark green": 96 }
 /** Nearest standard CAD colour, or undefined for colours that only 12d knows. */
-export const cadColour = (colour: string | undefined): number | undefined => colour === undefined ? undefined : cadColours[colour]
+export const cadColour = (colour: string | undefined): number | undefined => {
+  const number = Number(colour)
+  return !colour ? undefined : Number.isInteger(number) && number > 0 && number < 256 ? number : cadColours[colour.toLowerCase()]
+}

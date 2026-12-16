@@ -4,6 +4,8 @@ import { buildLinework, defaultLineRule, exampleLinePoints, fitCircle, listLineC
 import { guessLineColumns, readLinePoints } from "../src/lib/lineworkFile.ts"
 import { createPointDxf } from "../src/lib/pointDxf.ts"
 import { cadColour, parseMapFile } from "../src/lib/lineworkMapFile.ts"
+import { codeListTemplate, createSetup, parseCodeRows, readSetup } from "../src/lib/lineworkCodeList.ts"
+import { parsePointFileText } from "../src/lib/pointFile.ts"
 
 let seed = 11
 const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
@@ -98,6 +100,21 @@ assert.deepEqual(Object.values(codeMap.codes).map((c) => `${c.key}:${c.rule.shap
 assert.equal(codeMap.codes.P.name, "SW PIPE"); assert.equal(cadColour(codeMap.codes.K.colour), 1); assert.equal(cadColour("vis sky"), undefined)
 assert.throws(() => parseMapFile("KEY NAME", "old"), /XML/)
 assert.match(createPointDxf([], { layerByCode: true, textHeight: .25 }, { layerColours: { MH: 5 }, linework: [{ kind: "circle", layer: "MH", centre: { easting: 0, northing: 0, elevation: 0 }, radius: 1 }] }), /2\r\nMH\r\n70\r\n0\r\n62\r\n5/)
+// Simple code lists, the template and the shareable setup.
+const shapesOf = (map) => Object.values(map.codes).map((c) => `${c.key}:${c.rule.shape}:${c.rule.gap}`)
+const template = parseCodeRows(parsePointFileText(codeListTemplate).rows, "template.csv")
+assert.deepEqual(shapesOf(template), ["KB:open:25", "FP:closed:25", "MHL:circle:1.5", "SUMP:rectangle:1.5", "TREE:points:25", "EDGE:auto:25"])
+const loose = parseCodeRows([["Description", "Code", "Shape"], ["Channel", "rkl", ""], ["SWMH LID", "L", ""], ["Thing", "T", "wiggle"], ["Again", "RKL", "points"], ["", "", ""]], "x")
+assert.deepEqual(shapesOf(loose), ["RKL:open:25", "L:circle:1.5", "T:auto:25"]); assert.deepEqual([loose.unclear, loose.repeated], [["T"], ["RKL"]])
+assert.deepEqual(shapesOf(parseCodeRows([["KB", "Kerb", "line"], ["MH", "Manhole", "circle"]], "x")), ["KB:open:25", "MH:circle:1.5"])
+assert.throws(() => parseCodeRows([["Code", "Name"]], "x"), /No codes/)
+const setup = readSetup(createSetup(template, { KB: { shape: "closed", gap: 9, order: "surveyed" }, NEW: { shape: "points", gap: 25, order: "shortest" } }, true, "string"), "s.json")
+assert.deepEqual(setup.map.codes.KB, { key: "KB", name: "Back of kerb", colour: "green", rule: { shape: "closed", gap: 9, order: "surveyed" } })
+assert.equal(setup.map.codes.NEW.rule.shape, "points"); assert.equal(Object.keys(setup.map.codes).length, 7); assert.ok(setup.multiple && setup.layers === "string")
+for (const text of ["{}", "nope", '{"type":"surveytool-linework-setup","version":1,"codes":[{}]}']) assert.throws(() => readSetup(text, "x"), /setup file/)
+// Codes listed with a number are features of their own; other numbers still mean strings.
+const known = new Set(["KB", "KB1"]), numbered = [point("KB1", 0, 0, 1), point("KB2", 0, 5, 2)]
+assert.deepEqual(listLineCodes(numbered, false, known).map((c) => c.base), ["KB", "KB1"])
 // DXF structure: every polyline is closed off and circles keep their size.
 const settings = { includePoint: true, includePointId: true, includeElevation: false, includeCode: false, layerByCode: true, textHeight: .25 }
 const v = (e, n, z) => ({ easting: e, northing: n, elevation: z }), linework = [{ kind: "polyline", layer: "FP", closed: true, vertices: [v(0, 0, 1), v(5, 0, 2), v(5, 2, 3)] }, { kind: "circle", layer: "MH", centre: v(1, 1, 4), radius: .3 }]

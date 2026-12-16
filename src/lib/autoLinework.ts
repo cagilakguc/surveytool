@@ -18,16 +18,18 @@ const exactLimit = 10
 const orderLimit = 1500
 
 /** RKL, RKL1 and RKL 2 share the base code RKL; the number separates the strings. */
-export function splitLineCode(code: string) {
+export function splitLineCode(code: string, known?: ReadonlySet<string>) {
   const key = code.trim().toUpperCase().replace(/\s+/g, " ")
+  // A code listed with its number, such as KB1, is a feature of its own.
+  if (known?.has(key)) return { key, base: key }
   const match = key.match(/^(.*?[^\d\s._-])[\s._-]*\d+$/)
   return { key, base: match ? match[1] : key }
 }
 
-export function pointLineCodes(code: string, multiple: boolean) {
+export function pointLineCodes(code: string, multiple: boolean, known?: ReadonlySet<string>) {
   const parts = multiple ? code.trim().split(/\s+/) : [code]
   const seen = new Set<string>()
-  return parts.map(splitLineCode).filter(({ key }) => key && !seen.has(key) && Boolean(seen.add(key)))
+  return parts.map((part) => splitLineCode(part, known)).filter(({ key }) => key && !seen.has(key) && Boolean(seen.add(key)))
 }
 
 export function defaultLineRule(base: string): LineRule {
@@ -36,9 +38,9 @@ export function defaultLineRule(base: string): LineRule {
   return { shape: "auto", gap: defaultLineGap, order: "shortest" }
 }
 
-export function listLineCodes(points: LinePoint[], multiple = false): LineCode[] {
+export function listLineCodes(points: LinePoint[], multiple = false, known?: ReadonlySet<string>): LineCode[] {
   const found = new Map<string, { strings: Set<string>; count: number }>()
-  for (const point of points) for (const { base, key } of pointLineCodes(point.code, multiple)) {
+  for (const point of points) for (const { base, key } of pointLineCodes(point.code, multiple, known)) {
     const entry = found.get(base) ?? { strings: new Set<string>(), count: 0 }
     entry.strings.add(key); entry.count++; found.set(base, entry)
   }
@@ -317,11 +319,11 @@ function traceEdges(edges: [number, number][]) {
   return lines
 }
 
-export function buildLinework(points: LinePoint[], rules: LineRules, options: { multiple?: boolean; edits?: LineEdit[] } = {}) {
+export function buildLinework(points: LinePoint[], rules: LineRules, options: { multiple?: boolean; known?: ReadonlySet<string>; edits?: LineEdit[] } = {}) {
   const features: LineFeature[] = [], issues: LineIssue[] = []
   const strings = new Map<string, { base: string; members: number[] }>()
   points.forEach((point, index) => {
-    for (const { base, key } of pointLineCodes(point.code, Boolean(options.multiple))) {
+    for (const { base, key } of pointLineCodes(point.code, Boolean(options.multiple), options.known)) {
       const entry = strings.get(key) ?? { base, members: [] }
       entry.members.push(index); strings.set(key, entry)
     }
@@ -401,7 +403,7 @@ export function buildLinework(points: LinePoint[], rules: LineRules, options: { 
     if (edit.type === "join" && points[edit.a] && points[edit.b]) kept.push([edit.a, edit.b])
     edges.set(edit.key, kept)
   }
-  for (const [key, list] of edges) for (const line of traceEdges(list)) features.push({ kind: "line", base: splitLineCode(key).base, key, ...line })
+  for (const [key, list] of edges) for (const line of traceEdges(list)) features.push({ kind: "line", base: strings.get(key)?.base ?? splitLineCode(key, options.known).base, key, ...line })
   return { features, issues }
 }
 
