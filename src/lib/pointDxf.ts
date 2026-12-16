@@ -46,7 +46,7 @@ function getPointLayer(
 export function createPointDxf(
   points: PointDxfPoint[],
   settings: DxfSettings,
-  options: { metres?: boolean; flatten?: boolean; linework?: DxfLinework[] } = {},
+  options: { metres?: boolean; flatten?: boolean; linework?: DxfLinework[]; layerColours?: Record<string, number> } = {},
 ) {
   const validPoints = points.filter((point) => point.valid)
 
@@ -60,6 +60,7 @@ export function createPointDxf(
     ]),
   )
 
+  const colours = new Map(Object.entries(options.layerColours ?? {}).map(([layer, colour]) => [sanitizeLayerName(layer), colour]))
   const dxf: string[] = []
   let nextHandle = 0x100, handSeedIndex = -1
   const handle = () => (nextHandle++).toString(16).toUpperCase()
@@ -147,7 +148,7 @@ export function createPointDxf(
     symbolRecord("12", "AcDbLayerTableRecord")
     add(2, layer)
     add(70, 0)
-    add(62, 7)
+    add(62, colours.get(layer) ?? 7)
     add(6, "CONTINUOUS")
   })
 

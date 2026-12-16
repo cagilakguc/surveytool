@@ -3,6 +3,7 @@ import { buildLinework, defaultLineRule, exampleLinePoints, fitCircle, listLineC
 
 import { guessLineColumns, readLinePoints } from "../src/lib/lineworkFile.ts"
 import { createPointDxf } from "../src/lib/pointDxf.ts"
+import { cadColour, parseMapFile } from "../src/lib/lineworkMapFile.ts"
 
 let seed = 11
 const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
@@ -89,6 +90,14 @@ for (const text of ["1,5920000,1757000,10,RKL", "1,1757000,5920000,10,RKL", "Poi
   const rows = text.split("\n").map((row) => row.split(",")), guess = guessLineColumns(rows), { points, skipped } = readLinePoints(rows, guess.header, guess.columns)
   assert.equal(skipped, 0); assert.deepEqual(points, [{ id: "1", easting: 1757000, northing: 5920000, elevation: 10, code: "RKL" }], text)
 }
+// 12d map files: line or point comes from the file, the shape from the feature name.
+const entry = (key, name, breakline, extra = "") => `<item><key>${key}</key>${extra}<name>${name}</name><colour>RED</colour><breakline>${breakline}</breakline></item>`
+const special = "<attributes><text><name>Status</name><value>Disconnection</value></text></attributes>"
+const codeMap = parseMapFile(`<xml12d><map_data>${[["P", "PIPE &amp; DC", "point", special], ["P", "SW PIPE", "line"], ["L", "SWMH LID", "line"], ["LC", "SWMH LID CENTRE", "point"], ["C", "SWMH CHAMBER", "line"], ["K", "CHANNEL", "LINE"], ["F", "FOOTPATH", "line"], ["T", "COMMS PIT LID", "line"], ["B", "BOLLARD CENTRE", "line"], ["S", "BRIDGE SETTLEMENT SLAB", "line"], ["A", "ANCHOR BLOCK WATER MAIN", "line"], ["R", "PAVEMENT BASECOURSE", "point"]].map((row) => entry(...row)).join("")}</map_data></xml12d>`, "test")
+assert.deepEqual(Object.values(codeMap.codes).map((c) => `${c.key}:${c.rule.shape}`), ["P:open", "L:circle", "LC:points", "C:circle", "K:open", "F:auto", "T:closed", "B:points", "S:auto", "A:closed", "R:points"])
+assert.equal(codeMap.codes.P.name, "SW PIPE"); assert.equal(cadColour(codeMap.codes.K.colour), 1); assert.equal(cadColour("vis sky"), undefined)
+assert.throws(() => parseMapFile("KEY NAME", "old"), /XML/)
+assert.match(createPointDxf([], { layerByCode: true, textHeight: .25 }, { layerColours: { MH: 5 }, linework: [{ kind: "circle", layer: "MH", centre: { easting: 0, northing: 0, elevation: 0 }, radius: 1 }] }), /2\r\nMH\r\n70\r\n0\r\n62\r\n5/)
 // DXF structure: every polyline is closed off and circles keep their size.
 const settings = { includePoint: true, includePointId: true, includeElevation: false, includeCode: false, layerByCode: true, textHeight: .25 }
 const v = (e, n, z) => ({ easting: e, northing: n, elevation: z }), linework = [{ kind: "polyline", layer: "FP", closed: true, vertices: [v(0, 0, 1), v(5, 0, 2), v(5, 2, 3)] }, { kind: "circle", layer: "MH", centre: v(1, 1, 4), radius: .3 }]

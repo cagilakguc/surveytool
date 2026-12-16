@@ -1244,5 +1244,14 @@ export const turkish: Readonly<Record<string, string>> = {
   "These corner shots are not square enough for a rectangle.": "Bu köşe noktaları dikdörtgen için yeterince dik değil.",
   "Some shots are more than 0.1 m from this rectangle. Consider a closed outline instead.": "Bazı noktalar dikdörtgenden 0,1 m’den uzak. Kapalı alan seçmeyi düşünün.",
   "This shot is on its own, so there is nothing to join it to.": "Bu nokta tek başına, birleştirilecek başka nokta yok.",
-  "This string has too many shots to sort, so they are joined in survey order.": "Bu hatta sıralamak için çok fazla nokta var, ölçüm sırasıyla birleştirildi."
+  "This string has too many shots to sort, so they are joined in survey order.": "Bu hatta sıralamak için çok fazla nokta var, ölçüm sırasıyla birleştirildi.",
+  "Change 12d map file": "12d harita dosyasını değiştir",
+  "Use a 12d map file": "12d harita dosyası kullan",
+  "12d map file": "12d harita dosyası",
+  "codes": "kod",
+  "Not in the map file": "Harita dosyasında yok",
+  "The map file sets line or point for each code and the layer colours. Circles and small outlines are worked out from the feature names.": "Harita dosyası her kodun çizgi mi nokta mı olduğunu ve katman renklerini belirler. Daireler ve küçük kapalı alanlar detay adlarından bulunur.",
+  "Every code in this file is set to points only, so no lines are drawn. Change Draw as above if you want lines.": "Bu dosyadaki tüm kodlar yalnız nokta olarak ayarlı, çizgi çizilmez. Çizgi istiyorsanız yukarıdaki çizim şeklini değiştirin.",
+  "This is not a 12d XML map file. In 12d Model, save the map file as XML and try again.": "Bu dosya 12d XML harita dosyası değil. 12d Model’de XML olarak kaydedip tekrar deneyin.",
+  "No codes were found in this map file.": "Bu harita dosyasında kod bulunamadı."
 }
