@@ -1271,5 +1271,6 @@ export const turkish: Readonly<Record<string, string>> = {
   "This file is empty.": "Dosya boş.",
   "This is an old .xls file. Save it as .xlsx or CSV and try again.": "Bu eski bir .xls dosyası. .xlsx veya CSV olarak kaydedip tekrar deneyin.",
   "Trimble FXL files cannot be read yet. Use a 12d map file, CSV or Excel list for now.": "Trimble FXL dosyaları henüz okunamıyor. Şimdilik 12d harita dosyası, CSV veya Excel listesi kullanın.",
-  "This Excel file could not be read. Save it as .xlsx or CSV and try again.": "Excel dosyası okunamadı. .xlsx veya CSV olarak kaydedip tekrar deneyin."
+  "This Excel file could not be read. Save it as .xlsx or CSV and try again.": "Excel dosyası okunamadı. .xlsx veya CSV olarak kaydedip tekrar deneyin.",
+  "These look like surface levels, so they are left as points. Choose Line if they should be joined.": "Bunlar yüzey kotlarına benziyor, nokta olarak bırakıldı. Birleştirilmeleri gerekiyorsa Çizgi seçin."
 }

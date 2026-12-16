@@ -1,6 +1,6 @@
 import { defaultLineGap, defaultLineRule } from "./autoLinework"
 import type { LineRule, LineRules, LineShape } from "./autoLinework"
-import { mapCodeRule } from "./lineworkMapFile"
+import { isPointFeature, mapCodeRule } from "./lineworkMapFile"
 import type { CodeMap, MapCode } from "./lineworkMapFile"
 
 const shapeWords: [LineShape, RegExp][] = [
@@ -30,7 +30,7 @@ export function parseCodeRows(rows: string[][], fileName: string): CodeMap {
     const name = cell(at.name) || key, word = cell(at.draw).toLowerCase(), shape = shapeWords.find(([, pattern]) => pattern.test(word))?.[0]
     if (word && !shape) unclear.push(key)
     // Without a clear shape, use the code, then the name.
-    const usual = defaultLineRule(key), guess = usual.shape === "auto" ? mapCodeRule(name, "line") : usual
+    const usual = defaultLineRule(key), guess = usual.shape === "auto" ? mapCodeRule(name, isPointFeature(name) ? "point" : "line") : usual
     const small = shape === "circle" || shape === "rectangle"
     const gap = Number(cell(at.gap).replace(",", "."))
     const standard = !shape || shape === guess.shape ? guess.gap : small ? 1.5 : defaultLineGap

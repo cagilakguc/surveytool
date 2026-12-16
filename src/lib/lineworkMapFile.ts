@@ -11,11 +11,17 @@ const decode = (text: string) => text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whol
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
 })
 
+const layerName = /PAVEMENT|BASE ?COURSE|SUB ?BASE|SUB ?GRADE|FINISHED SURFACE|UNDERCUT/
+const lineWords = /EDGE|LINE|MARKING|JOINT|KERB|EXTENT/
+const singleName = /SPOT|FLOOR LEVEL|\b(TREE|POLE|POST|SIGN|BOLLARD|HYDRANT|VALVE|METER|CONTROL|PEG)\b|TRAFFIC LIGHT|BENCH ?MARK|BOREHOLE|DOWN ?PIPE|RODD?ING EYE/
+/** Levels on a surface and single objects have nothing to be joined to. */
+export const isPointFeature = (name: string) => { const text = name.toUpperCase(); return !lineWords.test(text) && (layerName.test(text) || singleName.test(text)) }
+
 /** The map file only says line or point. The feature name tells circles and small outlines apart. */
 export function mapCodeRule(name: string, breakline: string): LineRule {
   const text = name.toUpperCase(), has = (pattern: RegExp) => pattern.test(text)
   const rule = (shape: LineRule["shape"], gap = defaultLineGap): LineRule => ({ shape, gap, order: "shortest" })
-  if (breakline.trim().toLowerCase() !== "line" || has(/\bCEN(TRE|TER)?$/)) return rule("points")
+  if (breakline.trim().toLowerCase() !== "line" || has(/\bCEN(TRE|TER)?$/) || layerName.test(text) && !lineWords.test(text)) return rule("points")
   if (has(/\b(\w*MH|MANHOLE)\b/)) return has(/CHAMBER/) ? rule("circle", 3) : rule("circle", defaultLidSize)
   if (has(/^PILE$/)) return rule("circle", 3)
   if (has(/ANCHOR BLOCK/)) return rule("closed", 4)

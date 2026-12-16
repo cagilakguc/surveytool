@@ -49,6 +49,17 @@ for (let trial = 0; trial < 30; trial++) {
   const p = shuffle(Array.from({ length: 20 }, (_, i) => point("RKL", i * 6, 12 * Math.sin(i / 6) + (random() - .5) * .2, i)))
   assert.equal(build(p).features[0].closed, false); assert.deepEqual(ids(build(p).features[0], p), Array.from({ length: 20 }, (_, i) => i))
 }
+// Paving levels stay as points in Auto, whatever the row spacing; a real line or outline does not trip this.
+for (const step of [5, 10, 20]) for (const across of [[0, 4, 8], [0, .5, 4, 7.5, 8], [0, .5, 3, 6, 9, 9.5]]) {
+  const p = shuffle(Array.from({ length: 15 }, (_, r) => across.map((o) => [r * step + random() * .3, o + 10 * Math.sin(r / 5)])).flat().map((xy, i) => point("LVL2X", ...xy, i)))
+  const r = build(p); assert.equal(r.features.length, 0, `levels ${step} ${across}`); assert.match(r.issues[0].message, /surface levels/)
+  assert.ok(build(p, { LVL2X: { shape: "open" } }).features.length)
+}
+const house = [[0, 0], [8, 0], [8, 3], [12, 3], [12, 0], [18, 0], [18, 9], [13, 9], [13, 12], [6, 12], [6, 9], [0, 9]].map((xy, i) => point("BLDG", ...xy, i))
+// The same building with extra shots along its walls.
+const walls = house.flatMap((p, i) => { const b = house[(i + 1) % house.length]; return [p, { ...p, id: `${i}b`, easting: (p.easting + b.easting) / 2, northing: (p.northing + b.northing) / 2 }] })
+assert.ok(build(shuffle(walls)).features[0]?.closed)
+assert.ok(build(shuffle(house)).features[0]?.closed); assert.equal(build(shuffle(house)).features[0].points.length, 12)
 // Numbered strings never mix, even side by side.
 const pair = shuffle(Array.from({ length: 20 }, (_, i) => point(i % 2 ? "FP1" : "FP2", Math.floor(i / 2) * 8, i % 2 * 1.5, i)))
 const two = build(pair).features
@@ -107,6 +118,7 @@ assert.deepEqual(shapesOf(template), ["KB:open:25", "FP:closed:25", "MHL:circle:
 const loose = parseCodeRows([["Description", "Code", "Shape"], ["Channel", "rkl", ""], ["SWMH LID", "L", ""], ["Thing", "T", "wiggle"], ["Again", "RKL", "points"], ["", "", ""]], "x")
 assert.deepEqual(shapesOf(loose), ["RKL:open:25", "L:circle:1.5", "T:auto:25"]); assert.deepEqual([loose.unclear, loose.repeated], [["T"], ["RKL"]])
 assert.deepEqual(shapesOf(parseCodeRows([["KB", "Kerb", "line"], ["MH", "Manhole", "circle"]], "x")), ["KB:open:25", "MH:circle:1.5"])
+assert.deepEqual(Object.values(parseCodeRows([["A", "Pavement basecourse"], ["B", "Street sign"], ["C", "Edge of pavement"], ["D", "Tree dripline"], ["E", "Fence post"], ["F", "Fence"]], "x").codes).map((c) => c.rule.shape), ["points", "points", "auto", "auto", "points", "open"])
 assert.throws(() => parseCodeRows([["Code", "Name"]], "x"), /No codes/)
 const setup = readSetup(createSetup(template, { KB: { shape: "closed", gap: 9, order: "surveyed" }, NEW: { shape: "points", gap: 25, order: "shortest" } }, true, "string"), "s.json")
 assert.deepEqual(setup.map.codes.KB, { key: "KB", name: "Back of kerb", colour: "green", rule: { shape: "closed", gap: 9, order: "surveyed" } })

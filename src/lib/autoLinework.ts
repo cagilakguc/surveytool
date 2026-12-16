@@ -206,6 +206,23 @@ export function outlineOrder(xy: XY[]): number[] {
   return size(along) <= size(plain) * 1.1 && turning(ring(along), true) < turning(ring(plain), true) - 1e-6 ? along : plain
 }
 
+/**
+ * Surface levels cover an area: many shots have neighbours all the way round them. Along a line, or
+ * around an outline, one side of every shot is empty.
+ */
+export function looksLikeLevels(xy: XY[]) {
+  if (xy.length < 9) return false
+  let surrounded = 0
+  for (const p of xy) {
+    const near = xy.map((q) => ({ q, far: distance(p, q) })).filter(({ far }) => far > 1e-6).sort((a, b) => a.far - b.far).slice(0, 12)
+    const angles = near.map(({ q }) => Math.atan2(q.y - p.y, q.x - p.x)).sort((a, b) => a - b)
+    const widest = Math.max(...angles.map((a, i) => i ? a - angles[i - 1] : a - angles[angles.length - 1] + 2 * Math.PI))
+    if (widest < 2.45) surrounded++
+  }
+  // The inner corners of a stepped building also look surrounded, so small groups need a clearer sign.
+  return surrounded >= xy.length * (xy.length < 20 ? 0.5 : 0.25)
+}
+
 /** Decides between a running line and an outline from the shape of the shots. */
 export function looksClosed(xy: XY[], open: number[], loop: number[]) {
   if (xy.length < 4) return false
@@ -388,6 +405,7 @@ export function buildLinework(points: LinePoint[], rules: LineRules, options: { 
         features.push({ kind: "rectangle", base, key, points: group, corners: corners.map((c, i) => ({ easting: c.x + originX, northing: c.y + originY, elevation: heights[i] })) })
       } else {
         if (group.length < 2) { report(group, "This shot is on its own, so there is nothing to join it to."); continue }
+        if (rule.shape === "auto" && looksLikeLevels(xy)) { report(group, "These look like surface levels, so they are left as points. Choose Line if they should be joined."); continue }
         const open = rule.shape === "closed" && group.length >= 3 ? [] : shortestOrder(xy, false)
         const loop = rule.shape === "open" || group.length < 3 ? [] : outlineOrder(xy)
         const closed = group.length >= 3 && (rule.shape === "closed" || rule.shape === "auto" && looksClosed(xy, open, loop))
