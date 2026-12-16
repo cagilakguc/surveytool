@@ -219,8 +219,11 @@ export function looksLikeLevels(xy: XY[]) {
     const widest = Math.max(...angles.map((a, i) => i ? a - angles[i - 1] : a - angles[angles.length - 1] + 2 * Math.PI))
     if (widest < 2.45) surrounded++
   }
-  // The inner corners of a stepped building also look surrounded, so small groups need a clearer sign.
-  return surrounded >= xy.length * (xy.length < 20 ? 0.5 : 0.25)
+  if (surrounded < xy.length * (xy.length < 20 ? 0.5 : 0.25)) return false
+  // The inner corners of a stepped building also look surrounded, but its outline fills most of the
+  // area it covers. A loop forced through a grid of levels has to weave, so it encloses much less.
+  const size = (ring: XY[]) => Math.abs(ring.reduce((s, a, i) => { const b = ring[(i + 1) % ring.length]; return s + (a.x - ring[0].x) * (b.y - ring[0].y) - (b.x - ring[0].x) * (a.y - ring[0].y) }, 0)) / 2
+  return size(outlineOrder(xy).map((i) => xy[i])) < size(convexHull(xy)) * 0.8
 }
 
 /** Decides between a running line and an outline from the shape of the shots. */
@@ -273,6 +276,19 @@ export function fitCircle(xy: XY[]) {
   return { x: x + mx, y: y + my, radius: r, rms }
 }
 
+function convexHull(xy: XY[]) {
+  const sorted = [...xy].sort((a, b) => a.x - b.x || a.y - b.y), hull: XY[] = []
+  for (const list of [sorted, [...sorted].reverse()]) {
+    const start = hull.length
+    for (const p of list) {
+      while (hull.length >= start + 2) { const a = hull[hull.length - 2], b = hull[hull.length - 1]; if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) > 1e-12) break; hull.pop() }
+      hull.push(p)
+    }
+    hull.pop()
+  }
+  return hull
+}
+
 function fitRectangle(xy: XY[]): XY[] | null {
   if (xy.length < 3) return null
   if (xy.length === 3) { // Complete the fourth corner opposite the squarest one.
@@ -284,15 +300,7 @@ function fitRectangle(xy: XY[]): XY[] | null {
     if (score[i] > 0.26) return null // more than about 15 degrees from square
     return [a, c, b, { x: a.x + b.x - c.x, y: a.y + b.y - c.y }]
   }
-  const sorted = [...xy].sort((a, b) => a.x - b.x || a.y - b.y), hull: XY[] = []
-  for (const list of [sorted, [...sorted].reverse()]) {
-    const start = hull.length
-    for (const p of list) {
-      while (hull.length >= start + 2) { const a = hull[hull.length - 2], b = hull[hull.length - 1]; if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) > 1e-12) break; hull.pop() }
-      hull.push(p)
-    }
-    hull.pop()
-  }
+  const hull = convexHull(xy)
   if (hull.length < 3) return null
   let best: XY[] | null = null, smallest = Infinity
   hull.forEach((a, i) => {
