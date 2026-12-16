@@ -6,7 +6,7 @@ import { Link, Navigate } from "react-router-dom"
 import { useAuth } from "../context/AuthContext"
 import { planLimits, type Project } from "../lib/platform"
 import { supabase } from "../lib/supabase"
-import { TRIAL_DAYS, openBilling, proPrices } from "../lib/billing"
+import { TRIAL_DAYS, billingEnabled, openBilling, proPrices } from "../lib/billing"
 import type { BillingInterval } from "../lib/billing"
 
 export default function Dashboard() {
@@ -77,8 +77,8 @@ export default function Dashboard() {
       <section className="mb-8 grid gap-5 lg:grid-cols-[1fr_2fr]">
         <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-6">
           <div className="flex items-center justify-between"><span className="text-slate-400">Current plan</span><span className="rounded-full bg-cyan-400 px-3 py-1 text-xs font-bold uppercase text-slate-950">{plan}</span></div>
-          <p className="mt-5 text-2xl font-semibold">{limits.maximumFileSize / 1024 / 1024} MB per file</p><p className="mt-1 text-sm text-slate-400">{plan === "pro" ? "Unlimited saved projects, reports and Surface Compare." : "One saved project and basic conversions."}</p>
-          {plan === "pro"
+          <p className="mt-5 text-2xl font-semibold">{limits.maximumFileSize / 1024 / 1024} MB per file</p><p className="mt-1 text-sm text-slate-400">{!billingEnabled && plan !== "pro" ? <p className="mt-6 text-sm text-slate-400">Pro subscriptions are not open yet.</p> : plan === "pro" ? "Unlimited saved projects, reports and Surface Compare." : "One saved project and basic conversions."}</p>
+          {!billingEnabled && plan !== "pro" ? <p className="mt-6 text-sm text-slate-400">Pro subscriptions are not open yet.</p> : plan === "pro"
             ? <button disabled={busy} onClick={() => void billing("customer-portal")} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"><Zap size={17}/>Manage billing</button>
             : <div className="mt-6 grid gap-2">{(Object.keys(proPrices) as BillingInterval[]).map((interval) => <button key={interval} disabled={busy} onClick={() => void billing("create-checkout", interval)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"><Zap size={17}/>Pro {proPrices[interval].price}/{proPrices[interval].per}{proPrices[interval].note ? ` · ${proPrices[interval].note}` : ""}</button>)}<p className="text-center text-xs text-slate-400">{TRIAL_DAYS}-day free trial for new subscribers. Cancel any time.</p></div>}
         </div>
