@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import {
   useEffect,
   useMemo,
@@ -362,6 +363,7 @@ function formatCoordinate(value: number) {
 export default function LandXmlPreview({
   document,
 }: LandXmlPreviewProps) {
+  const tr = useTranslation()
   const svgRef = useRef<SVGSVGElement>(null)
   const panRef = useRef<PanState | null>(null)
   const hoverFrameRef = useRef<number | null>(null)
@@ -614,20 +616,19 @@ export default function LandXmlPreview({
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">
-            Plan preview
+            {tr("Plan preview")}
           </p>
           <h2 className="mt-2 text-2xl font-semibold">
-            LandXML geometry
+            {tr("LandXML geometry")}
           </h2>
           <p className="mt-2 text-sm text-slate-400">
-            Scroll to zoom, drag to pan and hover over a TIN face
-            for interpolated coordinates and RL.
+            {tr("Scroll to zoom, drag to pan and hover over a TIN face for interpolated coordinates and RL.")}
           </p>
         </div>
 
         {document.surfaces.length > 1 && (
           <label className="text-sm text-slate-300">
-            <span className="mb-2 block">Surface</span>
+            <span className="mb-2 block">{tr("Surface")}</span>
             <select
               value={selectedSurface}
               onChange={(event) =>
@@ -635,7 +636,7 @@ export default function LandXmlPreview({
               }
               className="min-w-56 rounded-xl border border-white/10 bg-slate-950 px-4 py-2.5 text-white outline-none focus:border-cyan-400"
             >
-              <option value="all">All surfaces</option>
+              <option value="all">{tr("All surfaces")}</option>
               {document.surfaces.map((surface) => (
                 <option key={surface.name} value={surface.name}>
                   {surface.name}
@@ -648,24 +649,24 @@ export default function LandXmlPreview({
 
       <div className="mt-5 flex flex-wrap gap-3">
         <LayerToggle
-          label="TIN faces"
+          label={tr("TIN faces")}
           checked={showSurfaces}
           onChange={setShowSurfaces}
         />
         <LayerToggle
-          label="TIN vertices"
+          label={tr("TIN vertices")}
           checked={showVertices}
           onChange={setShowVertices}
         />
-        <LayerToggle label="TIN edges" checked={showEdges} onChange={setShowEdges} />
-        <LayerToggle label="Elevation colours" checked={elevationColours} onChange={setElevationColours} />
+        <LayerToggle label={tr("TIN edges")} checked={showEdges} onChange={setShowEdges} />
+        <LayerToggle label={tr("Elevation colours")} checked={elevationColours} onChange={setElevationColours} />
         <LayerToggle
-          label="Alignments"
+          label={tr("Alignments")}
           checked={showAlignments}
           onChange={setShowAlignments}
         />
         <LayerToggle
-          label="COGO points"
+          label={tr("COGO points")}
           checked={showCogoPoints}
           onChange={setShowCogoPoints}
         />
@@ -676,7 +677,7 @@ export default function LandXmlPreview({
           <>
             <div className="absolute right-3 top-3 z-20 flex items-center gap-1 rounded-xl border border-white/10 bg-slate-950/90 p-1.5 shadow-xl backdrop-blur">
               <ToolButton
-                label="Zoom in"
+                label={tr("Zoom in")}
                 onClick={() => zoomFromCentre(0.8)}
               >
                 <Plus size={17} />
@@ -685,13 +686,13 @@ export default function LandXmlPreview({
                 {zoomPercent}%
               </span>
               <ToolButton
-                label="Zoom out"
+                label={tr("Zoom out")}
                 onClick={() => zoomFromCentre(1.25)}
               >
                 <Minus size={17} />
               </ToolButton>
               <ToolButton
-                label="Fit to view"
+                label={tr("Fit to view")}
                 onClick={() => {
                   setViewBox(fitViewBox)
                   setHoverInfo(null)
@@ -706,7 +707,7 @@ export default function LandXmlPreview({
               ref={svgRef}
               viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
               role="img"
-              aria-label="Interactive plan preview of the loaded LandXML geometry"
+              aria-label={tr("Interactive plan preview of the loaded LandXML geometry")}
               onWheel={handleWheel}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
@@ -832,10 +833,10 @@ export default function LandXmlPreview({
                   <dd>{formatCoordinate(hoverInfo.easting)}</dd>
                   <dt className="text-slate-500">N</dt>
                   <dd>{formatCoordinate(hoverInfo.northing)}</dd>
-                  <dt className="text-slate-500">RL</dt>
+                  <dt className="text-slate-500">{tr("RL")}</dt>
                   <dd className="font-semibold text-white">
                     {hoverInfo.elevation === null
-                      ? "Unavailable"
+                      ? tr("Unavailable")
                       : hoverInfo.elevation.toFixed(3)}
                   </dd>
                 </dl>
@@ -844,7 +845,7 @@ export default function LandXmlPreview({
           </>
         ) : (
           <div className="flex aspect-[1000/620] items-center justify-center p-10 text-center text-slate-500">
-            Turn on a layer containing readable geometry to preview it.
+            {tr("Turn on a layer containing readable geometry to preview it.")}
           </div>
         )}
       </div>
@@ -862,7 +863,7 @@ export default function LandXmlPreview({
         </div>
       )}
 
-      <p className="mt-3 text-xs text-slate-400">Complete surface · {totalFaces.toLocaleString()} source triangles · sharp rendering at every zoom level.</p>
+      <p className="mt-3 text-xs text-slate-400">{tr("Complete surface ·")} {totalFaces.toLocaleString()} {tr("source triangles · sharp rendering at every zoom level.")}</p>
       {elevationColours && visibleSurfaces.filter(surface => surface.minElevation !== null && surface.maxElevation !== null).map((surface, i) => <div key={surface.name + i} className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-400"><span>{surface.name}</span><span>{surface.minElevation?.toFixed(3)}</span><span className="h-2 w-32 rounded-full bg-gradient-to-r from-blue-600 via-cyan-400 to-amber-400" /><span>{surface.maxElevation?.toFixed(3)} {document.units}</span></div>)}
     </section>
   )

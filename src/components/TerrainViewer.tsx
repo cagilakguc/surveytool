@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -5,6 +6,7 @@ import type { TerrainMesh } from "../lib/contourTerrain";
 import CanvasTerrainView from "./CanvasTerrainView";
 
 export default function TerrainViewer({ mesh, smooth = false, label = "Interactive 3D contour terrain; drag to rotate, use two fingers or the wheel to zoom", caption = "Exports always retain true elevations.", fallbackFaceLimit = Infinity }: { mesh: TerrainMesh; smooth?: boolean; label?: string; caption?: string; fallbackFaceLimit?: number }) {
+  const tr = useTranslation()
   const host = useRef<HTMLDivElement>(null);
   const [exaggeration, setExaggeration] = useState(1),
     [wireframe, setWireframe] = useState(false),
@@ -149,7 +151,7 @@ export default function TerrainViewer({ mesh, smooth = false, label = "Interacti
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 text-xs text-slate-300">
-        <span>Drag to rotate · pinch / scroll to zoom</span>
+        <span>{tr("Drag to rotate · pinch / scroll to zoom")}</span>
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2">
             <input
@@ -157,12 +159,12 @@ export default function TerrainViewer({ mesh, smooth = false, label = "Interacti
               checked={wireframe}
               onChange={(e) => setWireframe(e.target.checked)}
             />
-            TIN edges
+            {tr("TIN edges")}
           </label>
           <label className="flex items-center gap-2">
-            Vertical exaggeration{" "}
+            {tr("Vertical exaggeration")}{" "}
             <select
-              aria-label="Vertical exaggeration"
+              aria-label={tr("Vertical exaggeration")}
               value={exaggeration}
               onChange={(e) => setExaggeration(Number(e.target.value))}
               className="rounded border border-white/20 bg-slate-900 p-1"
@@ -178,12 +180,12 @@ export default function TerrainViewer({ mesh, smooth = false, label = "Interacti
             className="text-cyan-300 underline"
             onClick={() => setReset((n) => n + 1)}
           >
-            Reset view
+            {tr("Reset view")}
           </button>
         </div>
       </div>
       <div ref={host} className="h-[380px] w-full touch-none sm:h-[480px]">
-        {fallback && mesh.faces.length > fallbackFaceLimit ? <div role="status" className="flex h-full items-center justify-center p-8 text-center text-sm text-amber-200">This browser cannot use hardware 3D. Use the full-detail plan or map for this large surface, or open 3D in a browser with WebGL enabled.</div> : fallback && (
+        {fallback && mesh.faces.length > fallbackFaceLimit ? <div role="status" className="flex h-full items-center justify-center p-8 text-center text-sm text-amber-200">{tr("This browser cannot use hardware 3D. Use the full-detail plan or map for this large surface, or open 3D in a browser with WebGL enabled.")}</div> : fallback && (
           <CanvasTerrainView
             key={reset}
             mesh={mesh}

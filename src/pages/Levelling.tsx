@@ -1,3 +1,5 @@
+import { useTranslation } from "../i18n/language"
+import { useLanguage, setLanguage } from "../i18n/language"
 import { useState } from "react";
 import type { ChangeEvent } from "react";
 import { Link } from "react-router-dom";
@@ -51,7 +53,8 @@ function makeReport(result: LevellingResult, details: {
 }
 
 export default function Levelling() {
-  const [language, setLanguage] = useState<"en" | "tr">(() => navigator.language.toLowerCase().startsWith("tr") ? "tr" : "en");
+  const tr = useTranslation()
+  const language = useLanguage()
   const t = translations[language];
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -104,7 +107,7 @@ export default function Levelling() {
 
   return (
     <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 text-slate-100 sm:px-6">
-      <PageSeo title="Levelling Adjustment | SurveyTool" description="Calculate differential levelling closure and adjusted elevations by setup count or measured route distance." canonicalUrl="https://www.surveytool.io/tools/levelling" />
+      <PageSeo title={tr("Levelling Adjustment | SurveyTool")} description={tr("Calculate differential levelling closure and adjusted elevations by setup count or measured route distance.")} canonicalUrl="https://www.surveytool.io/tools/levelling" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link to="/#tools" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"><ArrowLeft size={16} /> {t.back}</Link>
         <div className="inline-flex rounded-xl border border-white/10 p-1 text-sm">
@@ -122,7 +125,7 @@ export default function Levelling() {
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {([[t.start, start, setStart], [t.startH, startH, setStartH], [t.end, end, setEnd], [t.endH, endH, setEndH]] as const).map(([label, value, setter], i) => <label key={label} className="block text-sm text-slate-300">{label}<input className={`${inputStyle} mt-2`} type={i % 2 ? "number" : "text"} step={i % 2 ? "any" : undefined} value={value} onChange={(event) => { setter(event.target.value); invalidate(); }} placeholder={i % 2 ? "100.000" : i < 2 ? "BM1" : "BM2"} /></label>)}
           </div>
-          <label className="mt-4 block text-sm text-slate-300">{t.tolerance}<input type="number" min="0" step="any" value={tolerance} onChange={(event) => { setTolerance(event.target.value); invalidate(); }} className={`${inputStyle} mt-2 max-w-xs`} placeholder="e.g. 10" /></label>
+          <label className="mt-4 block text-sm text-slate-300">{t.tolerance}<input type="number" min="0" step="any" value={tolerance} onChange={(event) => { setTolerance(event.target.value); invalidate(); }} className={`${inputStyle} mt-2 max-w-xs`} placeholder={tr("e.g. 10")} /></label>
           <p className="mt-2 text-xs text-slate-400">{t.toleranceHint}</p>
         </div>
         <div className={cardStyle}>
@@ -136,7 +139,7 @@ export default function Levelling() {
       <section className={`${cardStyle} mt-6`}>
         <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-lg font-semibold">{t.measurements}</h2><p className="mt-1 max-w-3xl text-sm text-slate-400">{t.measurementHint}</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={loadExample} className="rounded-xl border border-white/20 px-3 py-2 text-sm hover:border-cyan-300/50">{t.example}</button><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm hover:border-cyan-300/50"><Upload size={15}/>{t.file}<input type="file" accept=".csv,.txt,text/csv,text/plain" className="sr-only" onChange={(event) => void onFile(event)}/></label></div></div>
         <p className="mt-3 text-xs text-slate-400">{t.fileHint}{fileName && ` · ${fileName}`}</p>
-        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[760px] border-separate border-spacing-y-2 text-left text-sm"><thead><tr className="text-xs text-slate-400">{[t.from, t.to, t.bs, t.fs, t.count, t.length, ""].map((heading, index) => <th scope="col" key={index} className="px-2 font-medium">{heading}</th>)}</tr></thead><tbody>{legs.map((leg, index) => <tr key={index}><td className="px-2 text-slate-300">{index ? legs[index - 1].to || "—" : start || "—"}</td>{(["to", "backsight", "foresight", "setups", "distance"] as const).map((field) => <td key={field} className="px-1"><input aria-label={`${[t.to, t.bs, t.fs, t.count, t.length][["to", "backsight", "foresight", "setups", "distance"].indexOf(field)]} ${index + 1}`} className={`${inputStyle} min-w-24`} type={field === "to" ? "text" : "number"} step={field === "setups" ? "1" : "any"} min={field === "setups" ? "1" : field === "distance" ? "0" : undefined} value={leg[field]} onChange={(event) => updateLeg(index, field, event.target.value)} placeholder={field === "to" ? "TP / BM" : field === "distance" ? "—" : "0.000"}/></td>)}<td className="px-1"><button type="button" aria-label={`Remove section ${index + 1}`} disabled={legs.length === 1} onClick={() => { setLegs((current) => current.filter((_, i) => i !== index)); invalidate(); }} className="rounded-lg p-2 text-slate-400 hover:bg-rose-300/10 hover:text-rose-200 disabled:opacity-30"><Trash2 size={17}/></button></td></tr>)}</tbody></table></div>
+        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[760px] border-separate border-spacing-y-2 text-left text-sm"><thead><tr className="text-xs text-slate-400">{[t.from, t.to, t.bs, t.fs, t.count, t.length, ""].map((heading, index) => <th scope="col" key={index} className="px-2 font-medium">{heading}</th>)}</tr></thead><tbody>{legs.map((leg, index) => <tr key={index}><td className="px-2 text-slate-300">{index ? legs[index - 1].to || "—" : start || "—"}</td>{(["to", "backsight", "foresight", "setups", "distance"] as const).map((field) => <td key={field} className="px-1"><input aria-label={`${[t.to, t.bs, t.fs, t.count, t.length][["to", "backsight", "foresight", "setups", "distance"].indexOf(field)]} ${index + 1}`} className={`${inputStyle} min-w-24`} type={field === "to" ? "text" : "number"} step={field === "setups" ? "1" : "any"} min={field === "setups" ? "1" : field === "distance" ? "0" : undefined} value={leg[field]} onChange={(event) => updateLeg(index, field, event.target.value)} placeholder={field === "to" ? tr("TP / BM") : field === "distance" ? "—" : "0.000"}/></td>)}<td className="px-1"><button type="button" aria-label={`Remove section ${index + 1}`} disabled={legs.length === 1} onClick={() => { setLegs((current) => current.filter((_, i) => i !== index)); invalidate(); }} className="rounded-lg p-2 text-slate-400 hover:bg-rose-300/10 hover:text-rose-200 disabled:opacity-30"><Trash2 size={17}/></button></td></tr>)}</tbody></table></div>
         <button type="button" onClick={() => { setLegs((current) => [...current, emptyLeg()]); invalidate(); }} className="mt-2 inline-flex items-center gap-2 rounded-xl border border-cyan-300/30 px-4 py-2 text-sm text-cyan-200 hover:bg-cyan-300/10"><Plus size={16}/>{t.add}</button>
       </section>
 

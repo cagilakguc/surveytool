@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import ProjectPanel from "../components/ProjectPanel"
 import { assertGeometryLayer, record } from "../lib/projectWorkspace"
@@ -128,6 +129,7 @@ function createPreviewRows(layer: SurveyGeometryLayer) {
 }
 
 export default function GisExporter() {
+  const tr = useTranslation()
   const [preferences, setPreferences] = useState(readGisPreferences)
   const { source: sourceCrs, target: targetCrs, format } = preferences
   const setSourceCrs = (source: string) => setPreferences((previous) => ({ ...previous, source }))
@@ -319,8 +321,8 @@ export default function GisExporter() {
   return (
     <div className="relative z-10 min-h-screen px-6 py-20 md:py-24">
       <PageSeo
-        title="Survey DXF to Shapefile & GeoPackage Export | SurveyTool.io"
-        description="Convert CSV, TXT and DXF points, lines and polygons into Shapefile or GeoPackage. Search global EPSG coordinate systems and reproject GIS geometry in your browser."
+        title={tr("Survey DXF to Shapefile & GeoPackage Export | SurveyTool.io")}
+        description={tr("Convert CSV, TXT and DXF points, lines and polygons into Shapefile or GeoPackage. Search global EPSG coordinate systems and reproject GIS geometry in your browser.")}
         canonicalUrl="https://www.surveytool.io/tools/gis-export"
       />
 
@@ -337,7 +339,7 @@ export default function GisExporter() {
           className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-slate-400 transition hover:text-cyan-300"
         >
           <ArrowLeft size={18} />
-          Back to home
+          {tr("Back to home")}
         </Link>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -346,27 +348,25 @@ export default function GisExporter() {
               SurveyTool
             </p>
             <h1 className="mt-4 max-w-4xl text-4xl font-bold tracking-tight sm:text-5xl">
-              Point, Line & Polygon GIS Export
+              {tr("Point, Line & Polygon GIS Export")}
             </h1>
             <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-400">
-              Convert CSV, TXT or ASCII DXF into proper GIS datasets. DXF points,
-              open polylines and closed boundaries remain separate geometry instead
-              of being flattened into disconnected vertices.
+              {tr("Convert CSV, TXT or ASCII DXF into proper GIS datasets. DXF points, open polylines and closed boundaries remain separate geometry instead of being flattened into disconnected vertices.")}
             </p>
           </div>
 
           <div className="inline-flex w-fit items-center gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200">
             <ShieldCheck size={20} />
-            Survey geometry stays in your browser
+            {tr("Survey geometry stays in your browser")}
           </div>
         </div>
 
         <section className="mt-10 rounded-3xl border border-white/10 bg-white/5 p-6 md:p-8">
           <div className="grid gap-5 lg:grid-cols-2">
-            <CrsPicker label="Input" value={sourceCrs} onChange={setSourceCrs} catalogue={catalogue} loading={catalogueLoading} disabled={isReading || isExporting} allowLocal={false} showMapNote={false} note="Choose the CRS used in the file. X = Easting/Longitude; Y = Northing/Latitude." />
-            <CrsPicker label="GIS output" value={targetCrs} onChange={setTargetCrs} catalogue={catalogue} loading={catalogueLoading} disabled={isReading || isExporting} allowLocal={false} showMapNote={false} note="Geometry is reprojected to this CRS and its definition is included in the export." />
+            <CrsPicker label={tr("Input")} value={sourceCrs} onChange={setSourceCrs} catalogue={catalogue} loading={catalogueLoading} disabled={isReading || isExporting} allowLocal={false} showMapNote={false} note={tr("Choose the CRS used in the file. X = Easting/Longitude; Y = Northing/Latitude.")} />
+            <CrsPicker label={tr("GIS output")} value={targetCrs} onChange={setTargetCrs} catalogue={catalogue} loading={catalogueLoading} disabled={isReading || isExporting} allowLocal={false} showMapNote={false} note={tr("Geometry is reprojected to this CRS and its definition is included in the export.")} />
             <div className="flex flex-wrap gap-3 lg:col-span-2">
-              <button type="button" disabled={!sourceSystem || isReading || isExporting} onClick={() => setTargetCrs(sourceCrs)} className="rounded-full border border-white/15 px-5 py-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40">Use input CRS for output</button>
+              <button type="button" disabled={!sourceSystem || isReading || isExporting} onClick={() => setTargetCrs(sourceCrs)} className="rounded-full border border-white/15 px-5 py-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40">{tr("Use input CRS for output")}</button>
 
             <button
               type="button"
@@ -374,11 +374,11 @@ export default function GisExporter() {
               onClick={() => void loadDemo()}
               className="rounded-full border border-cyan-400/30 px-5 py-3 font-semibold text-cyan-200 transition hover:bg-cyan-400/10 disabled:opacity-50"
             >
-              Load demo
+              {tr("Load demo")}
             </button>
             <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-cyan-400 px-6 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300">
               <Upload size={18} />
-              {isReading ? "Reading geometry…" : "Choose survey file"}
+              {isReading ? tr("Reading geometry…") : tr("Choose survey file")}
               <input
                 type="file"
                 accept=".csv,.txt,.dxf,text/csv,text/plain,application/dxf"
@@ -391,13 +391,11 @@ export default function GisExporter() {
           </div>
 
           <p className="mt-4 text-sm text-slate-500">
-            CSV and TXT create points after you choose their coordinate columns. ASCII DXF retains POINT, INSERT, LINE,
-            LWPOLYLINE and POLYLINE/VERTEX geometry. Closed polylines become polygons.
-            Z values, height units and the vertical datum are preserved. Only X/Y coordinates are reprojected.
+            {tr("CSV and TXT create points after you choose their coordinate columns. ASCII DXF retains POINT, INSERT, LINE, LWPOLYLINE and POLYLINE/VERTEX geometry. Closed polylines become polygons. Z values, height units and the vertical datum are preserved. Only X/Y coordinates are reprojected.")}
           </p>
         </section>
 
-        <p className="mt-3 text-xs text-slate-500">{storageFailed ? "Preferences could not be saved on this device." : "CRS and export preferences are saved on this device. Confirm the input CRS for each new file."}</p>
+        <p className="mt-3 text-xs text-slate-500">{storageFailed ? tr("Preferences could not be saved on this device.") : tr("CRS and export preferences are saved on this device. Confirm the input CRS for each new file.")}</p>
 
         {pointTable && <GisColumnMapper table={pointTable} mapping={columnMapping} hasHeader={hasColumnHeader} applied={geometryLayer !== null} disabled={isReading || isExporting} onMapping={updateColumnMapping} onHeader={updateColumnHeader} onApply={applyColumnMapping} />}
 
@@ -407,34 +405,34 @@ export default function GisExporter() {
             className="mt-6 rounded-2xl border border-rose-400/20 bg-rose-400/10 p-5 text-rose-200"
           >
             {visibleError}
-            {catalogueError && <button type="button" className="ml-3 underline" onClick={() => setCatalogueAttempt((value) => value + 1)}>Retry catalogue</button>}
+            {catalogueError && <button type="button" className="ml-3 underline" onClick={() => setCatalogueAttempt((value) => value + 1)}>{tr("Retry catalogue")}</button>}
           </div>
         )}
 
-        {geometryLayer && !convertedLayer && <section className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-slate-300">Loaded {geometryLayer.name}: {geometryLayer.points.length} points, {geometryLayer.lines.length} lines and {geometryLayer.polygons.length} polygons. Select valid input and output coordinate systems to preview and export.</section>}
+        {geometryLayer && !convertedLayer && <section className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-slate-300">{tr("Loaded")} {geometryLayer.name}: {geometryLayer.points.length} {tr("points,")} {geometryLayer.lines.length} {tr("lines and")} {geometryLayer.polygons.length} {tr("polygons. Select valid input and output coordinate systems to preview and export.")}</section>}
 
         {geometryLayer && convertedLayer && sourceSystem && targetSystem && (
           <div className="mt-8 space-y-8">
             <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
-              <Metric label="File" value={geometryLayer.name} />
+              <Metric label={tr("File")} value={geometryLayer.name} />
               <Metric
-                label="Points"
+                label={tr("Points")}
                 value={convertedLayer.points.length.toLocaleString("en-NZ")}
               />
               <Metric
-                label="Lines"
+                label={tr("Lines")}
                 value={convertedLayer.lines.length.toLocaleString("en-NZ")}
               />
               <Metric
-                label="Polygons"
+                label={tr("Polygons")}
                 value={convertedLayer.polygons.length.toLocaleString("en-NZ")}
               />
               <Metric
-                label="Total vertices"
+                label={tr("Total vertices")}
                 value={vertexCount.toLocaleString("en-NZ")}
               />
               <Metric
-                label="Transformation"
+                label={tr("Transformation")}
                 value={`${sourceSystem.code} → ${targetSystem.code}`}
               />
             </section>
@@ -447,36 +445,36 @@ export default function GisExporter() {
               </section>
             )}
 
-            <section className="space-y-4" aria-label="GIS map preview">
+            <section className="space-y-4" aria-label={tr("GIS map preview")}>
               <div className="flex flex-wrap items-end justify-between gap-5 rounded-2xl border border-white/10 bg-white/5 p-5">
-                <div><h2 className="text-lg font-semibold">Geometry on the map</h2><p className="mt-1 text-xs text-slate-400">Preview in {targetSystem.code}. All geometry is included in the export.</p></div>
+                <div><h2 className="text-lg font-semibold">{tr("Geometry on the map")}</h2><p className="mt-1 text-xs text-slate-400">{tr("Preview in")} {targetSystem.code}{tr(". All geometry is included in the export.")}</p></div>
                 <div className="flex flex-wrap items-center gap-5">
-                  <label className="text-xs text-slate-300">Background<select aria-label="Background" value={preferences.basemap} onChange={(event) => setPreferences((previous) => ({ ...previous, basemap: event.target.value as Basemap }))} className="ml-3 rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-sm"><option value="street">Street map</option><option value="aerial">Aerial / satellite</option><option value="none">No background</option></select></label>
-                  <label className="text-xs text-slate-300">Overlay opacity · {preferences.opacity}%<input aria-label="Overlay opacity" type="range" min="0" max="100" value={preferences.opacity} onChange={(event) => setPreferences((previous) => ({ ...previous, opacity: Number(event.target.value) }))} className="mt-2 block w-40 accent-cyan-400" /></label>
+                  <label className="text-xs text-slate-300">{tr("Background")}<select aria-label={tr("Background")} value={preferences.basemap} onChange={(event) => setPreferences((previous) => ({ ...previous, basemap: event.target.value as Basemap }))} className="ml-3 rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-sm"><option value="street">{tr("Street map")}</option><option value="aerial">{tr("Aerial / satellite")}</option><option value="none">{tr("No background")}</option></select></label>
+                  <label className="text-xs text-slate-300">{tr("Overlay opacity ·")} {preferences.opacity}%<input aria-label={tr("Overlay opacity")} type="range" min="0" max="100" value={preferences.opacity} onChange={(event) => setPreferences((previous) => ({ ...previous, opacity: Number(event.target.value) }))} className="mt-2 block w-40 accent-cyan-400" /></label>
                 </div>
               </div>
-              <Suspense fallback={<p role="status" className="p-6 text-sm text-slate-400">Loading geometry map…</p>}><SurveyMap geometry={convertedLayer} crs={targetSystem} basemap={preferences.basemap} opacity={preferences.opacity} heightUnitLabel="source height units" /></Suspense>
+              <Suspense fallback={<p role="status" className="p-6 text-sm text-slate-400">{tr("Loading geometry map…")}</p>}><SurveyMap geometry={convertedLayer} crs={targetSystem} basemap={preferences.basemap} opacity={preferences.opacity} heightUnitLabel={tr("source height units")} /></Suspense>
             </section>
 
             <section className="grid gap-6 xl:grid-cols-[1fr_380px]">
               <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
                 <div className="border-b border-white/10 px-6 py-5">
-                  <h2 className="text-xl font-semibold">Retained geometry preview</h2>
+                  <h2 className="text-xl font-semibold">{tr("Retained geometry preview")}</h2>
                   <p className="mt-1 text-sm text-slate-400">
-                    {featureCount.toLocaleString("en-NZ")} feature{featureCount === 1 ? "" : "s"} in {targetSystem.name}.
+                    {featureCount.toLocaleString("en-NZ")} {tr("feature")}{featureCount === 1 ? "" : "s"} in {targetSystem.name}.
                   </p>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
                     <thead className="bg-slate-950/60 text-slate-400">
                       <tr>
-                        <th className="px-4 py-3">Geometry</th>
-                        <th className="px-4 py-3">ID</th>
-                        <th className="px-4 py-3">Code / layer</th>
-                        <th className="px-4 py-3">Vertices</th>
-                        <th className="px-4 py-3">First X{isGeographicCrs(targetSystem) ? " / Longitude" : " / Easting"}</th>
-                        <th className="px-4 py-3">First Y{isGeographicCrs(targetSystem) ? " / Latitude" : " / Northing"}</th>
-                        <th className="px-4 py-3">Z (unchanged)</th>
+                        <th className="px-4 py-3">{tr("Geometry")}</th>
+                        <th className="px-4 py-3">{tr("ID")}</th>
+                        <th className="px-4 py-3">{tr("Code / layer")}</th>
+                        <th className="px-4 py-3">{tr("Vertices")}</th>
+                        <th className="px-4 py-3">{tr("First X")}{isGeographicCrs(targetSystem) ? " / Longitude" : " / Easting"}</th>
+                        <th className="px-4 py-3">{tr("First Y")}{isGeographicCrs(targetSystem) ? " / Latitude" : " / Northing"}</th>
+                        <th className="px-4 py-3">{tr("Z (unchanged)")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -516,8 +514,8 @@ export default function GisExporter() {
                   disabled={isReading || isExporting}
                   selected={format === "SHAPEFILE"}
                   icon={FileArchive}
-                  title="Shapefile ZIP"
-                  description="Creates separate PointZ, PolyLineZ and PolygonZ datasets inside one ZIP. Each geometry set includes SHP, SHX, DBF, PRJ and UTF-8 CPG files."
+                  title={tr("Shapefile ZIP")}
+                  description={tr("Creates separate PointZ, PolyLineZ and PolygonZ datasets inside one ZIP. Each geometry set includes SHP, SHX, DBF, PRJ and UTF-8 CPG files.")}
                   onSelect={() => setFormat("SHAPEFILE")}
                 />
                 <FormatCard
@@ -525,14 +523,13 @@ export default function GisExporter() {
                   selected={format === "GEOPACKAGE"}
                   icon={Database}
                   title="GeoPackage"
-                  description="Creates one OGC SQLite file with separate survey_points, survey_lines and survey_polygons feature tables plus CRS metadata."
+                  description={tr("Creates one OGC SQLite file with separate survey_points, survey_lines and survey_polygons feature tables plus CRS metadata.")}
                   onSelect={() => setFormat("GEOPACKAGE")}
                 />
 
                 {format === "GEOPACKAGE" && (
                   <p className="rounded-2xl border border-blue-400/20 bg-blue-400/5 p-4 text-xs leading-5 text-blue-200/80">
-                    An internet connection is needed for the first GeoPackage
-                    export. Your survey data stays in your browser.
+                    {tr("An internet connection is needed for the first GeoPackage export. Your survey data stays in your browser.")}
                   </p>
                 )}
 
@@ -551,18 +548,15 @@ export default function GisExporter() {
                       ? "Download GeoPackage"
                       : "Download Shapefile ZIP"}
                 </button>
-                {preparedDownload && <div role="status" className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-4 text-sm text-emerald-100"><p className="font-semibold">Your GIS file is ready</p><a href={preparedDownload.url} download={preparedDownload.fileName} className="mt-2 block break-all underline">Download {preparedDownload.fileName}</a></div>}
+                {preparedDownload && <div role="status" className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-4 text-sm text-emerald-100"><p className="font-semibold">{tr("Your GIS file is ready")}</p><a href={preparedDownload.url} download={preparedDownload.fileName} className="mt-2 block break-all underline">{tr("Download")} {preparedDownload.fileName}</a></div>}
               </div>
             </section>
           </div>
         )}
 
         <section className="mt-8 rounded-3xl border border-amber-300/20 bg-amber-300/5 p-6 text-sm leading-6 text-amber-100/80">
-          <strong className="text-amber-200">Geometry note:</strong>{" "}
-          Model-space points and straight linework are retained with their heights.
-          Block references become insertion points. Curves, arcs, splines,
-          hatches and Civil 3D proxy objects are currently skipped rather than being
-          silently converted into inaccurate geometry.
+          <strong className="text-amber-200">{tr("Geometry note:")}</strong>{" "}
+          {tr("Model-space points and straight linework are retained with their heights. Block references become insertion points. Curves, arcs, splines, hatches and Civil 3D proxy objects are currently skipped rather than being silently converted into inaccurate geometry.")}
         </section>
       </div>
     </div>

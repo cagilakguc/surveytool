@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import ProjectPanel from "../components/ProjectPanel"
 import { assertPointLayer } from "../lib/projectWorkspace"
@@ -96,6 +97,7 @@ function downloadContent(
 }
 
 export default function CoordinateConverter() {
+  const tr = useTranslation()
   const [sourceCrs, setSourceCrs] = useState("")
   const [targetCrs, setTargetCrs] = useState("EPSG:4326")
   const [firstCoordinate, setFirstCoordinate] = useState("")
@@ -239,8 +241,8 @@ export default function CoordinateConverter() {
   return (
     <div className="relative z-10 min-h-screen px-6 py-20 md:py-24">
       <PageSeo
-        title="Global Coordinate & File Converter | SurveyTool.io"
-        description="Choose a country, grid or EPSG code to convert coordinates and survey point files worldwide. Export CSV, TXT, DXF, KML or GeoJSON in your browser."
+        title={tr("Global Coordinate & File Converter | SurveyTool.io")}
+        description={tr("Choose a country, grid or EPSG code to convert coordinates and survey point files worldwide. Export CSV, TXT, DXF, KML or GeoJSON in your browser.")}
         canonicalUrl="https://www.surveytool.io/tools/coordinate-converter"
       />
 
@@ -250,7 +252,7 @@ export default function CoordinateConverter() {
           className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-slate-400 transition hover:text-cyan-300"
         >
           <ArrowLeft size={18} />
-          Back to home
+          {tr("Back to home")}
         </Link>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -259,18 +261,16 @@ export default function CoordinateConverter() {
               SurveyTool
             </p>
             <h1 className="mt-4 max-w-4xl text-4xl font-bold tracking-tight sm:text-5xl">
-              Global Coordinate & File Converter
+              {tr("Global Coordinate & File Converter")}
             </h1>
             <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-400">
-              Choose a country and coordinate system, or search directly by EPSG
-              code. Convert individual coordinates or CSV, TXT and ASCII DXF
-              survey points, then export to CAD, spreadsheet or mapping formats.
+              {tr("Choose a country and coordinate system, or search directly by EPSG code. Convert individual coordinates or CSV, TXT and ASCII DXF survey points, then export to CAD, spreadsheet or mapping formats.")}
             </p>
           </div>
 
           <div className="inline-flex w-fit items-center gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200">
             <ShieldCheck size={20} />
-            Processed privately in your browser
+            {tr("Processed privately in your browser")}
           </div>
         </div>
 
@@ -287,29 +287,29 @@ export default function CoordinateConverter() {
             </div>
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">
-                Single coordinate
+                {tr("Single coordinate")}
               </p>
               <h2 className="mt-2 text-2xl font-semibold">
-                Convert between coordinate systems
+                {tr("Convert between coordinate systems")}
               </h2>
             </div>
           </div>
 
-          <button type="button" onClick={() => { setSourceCrs("EPSG:2105"); setTargetCrs("EPSG:2193"); setFirstCoordinate("399922.7115"); setSecondCoordinate("803464.5423"); setSingleError(""); setFileError("") }} className="mt-5 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-white/10">Load NZ example</button>
-          {catalogueError && <p role="alert" className="mt-4 text-sm text-amber-200">{catalogueError} <button type="button" onClick={() => setAttempt((value) => value + 1)} className="underline">Retry</button></p>}
+          <button type="button" onClick={() => { setSourceCrs("EPSG:2105"); setTargetCrs("EPSG:2193"); setFirstCoordinate("399922.7115"); setSecondCoordinate("803464.5423"); setSingleError(""); setFileError("") }} className="mt-5 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-white/10">{tr("Load NZ example")}</button>
+          {catalogueError && <p role="alert" className="mt-4 text-sm text-amber-200">{catalogueError} <button type="button" onClick={() => setAttempt((value) => value + 1)} className="underline">{tr("Retry")}</button></p>}
           <div className="mt-7 grid gap-5 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
-            <CrsPicker label="Input" value={sourceCrs} onChange={(code) => { setSourceCrs(code); setSingleError(""); setFileError("") }} catalogue={catalogue} loading={catalogueLoading} allowLocal={false} showMapNote={false} note="Choose the actual source CRS. X = Easting/Longitude; Y = Northing/Latitude." />
+            <CrsPicker label={tr("Input")} value={sourceCrs} onChange={(code) => { setSourceCrs(code); setSingleError(""); setFileError("") }} catalogue={catalogue} loading={catalogueLoading} allowLocal={false} showMapNote={false} note={tr("Choose the actual source CRS. X = Easting/Longitude; Y = Northing/Latitude.")} />
 
             <button
               type="button"
               onClick={swapCoordinateSystems}
               className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/15 text-cyan-300 transition hover:bg-white/10"
-              aria-label="Swap coordinate systems"
+              aria-label={tr("Swap coordinate systems")}
             >
               <ArrowRightLeft size={20} />
             </button>
 
-            <CrsPicker label="Output" value={targetCrs} onChange={(code) => { setTargetCrs(code); setSingleError(""); setFileError("") }} catalogue={catalogue} loading={catalogueLoading} allowLocal={false} showMapNote={false} note="Applies to the single-coordinate result and CSV, TXT and DXF file conversion below." />
+            <CrsPicker label={tr("Output")} value={targetCrs} onChange={(code) => { setTargetCrs(code); setSingleError(""); setFileError("") }} catalogue={catalogue} loading={catalogueLoading} allowLocal={false} showMapNote={false} note={tr("Applies to the single-coordinate result and CSV, TXT and DXF file conversion below.")} />
           </div>
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -330,7 +330,7 @@ export default function CoordinateConverter() {
             onClick={validateSinglePoint}
             className="mt-5 rounded-full bg-cyan-400 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
           >
-            Convert coordinate
+            {tr("Convert coordinate")}
           </button>
 
           {displayedSingleError && (
@@ -359,22 +359,20 @@ export default function CoordinateConverter() {
               </div>
               <div>
                 <p className="text-sm font-semibold uppercase tracking-[0.22em] text-violet-300">
-                  Batch file conversion
+                  {tr("Batch file conversion")}
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold">
-                  Survey point conversion hub
+                  {tr("Survey point conversion hub")}
                 </h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-                  Input CSV, TXT or ASCII DXF. Reproject the points and export
-                  CSV, TXT, DXF, KML or GeoJSON. DXF input extracts POINT,
-                  INSERT, VERTEX, LINE and LWPOLYLINE coordinates.
+                  {tr("Input CSV, TXT or ASCII DXF. Reproject the points and export CSV, TXT, DXF, KML or GeoJSON. DXF input extracts POINT, INSERT, VERTEX, LINE and LWPOLYLINE coordinates.")}
                 </p>
               </div>
             </div>
 
             <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-violet-300 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-violet-200">
               <Upload size={17} />
-              {isReading ? "Reading file…" : "Choose point file"}
+              {isReading ? tr("Reading file…") : tr("Choose point file")}
               <input
                 type="file"
                 accept=".csv,.txt,.dxf,text/csv,text/plain,application/dxf"
@@ -397,14 +395,14 @@ export default function CoordinateConverter() {
           {pointLayer && (
             <div className="mt-7 space-y-7">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <BatchMetric label="File" value={pointLayer.name} />
-                <BatchMetric label="Input format" value={pointLayer.format} />
+                <BatchMetric label={tr("File")} value={pointLayer.name} />
+                <BatchMetric label={tr("Input format")} value={pointLayer.format} />
                 <BatchMetric
-                  label="Valid points"
+                  label={tr("Valid points")}
                   value={pointLayer.points.length.toLocaleString("en-NZ")}
                 />
                 <BatchMetric
-                  label="Conversion"
+                  label={tr("Conversion")}
                   value={`${sourceSystem.shortName} → ${targetSystem.shortName}`}
                 />
               </div>
@@ -420,17 +418,17 @@ export default function CoordinateConverter() {
               <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
                 <div className="overflow-hidden rounded-2xl border border-white/10">
                   <div className="border-b border-white/10 bg-slate-950/60 px-5 py-4">
-                    <h3 className="font-semibold">Converted preview</h3>
+                    <h3 className="font-semibold">{tr("Converted preview")}</h3>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="min-w-full text-left text-sm">
                       <thead className="bg-white/5 text-slate-400">
                         <tr>
-                          <th className="px-4 py-3">Point</th>
+                          <th className="px-4 py-3">{tr("Point")}</th>
                           <th className="px-4 py-3">{targetSystem.coordinateLabels[0]}</th>
                           <th className="px-4 py-3">{targetSystem.coordinateLabels[1]}</th>
-                          <th className="px-4 py-3">RL</th>
-                          <th className="px-4 py-3">Code</th>
+                          <th className="px-4 py-3">{tr("RL")}</th>
+                          <th className="px-4 py-3">{tr("Code")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -462,7 +460,7 @@ export default function CoordinateConverter() {
                 </div>
 
                 <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-5">
-                  <h3 className="font-semibold">Download format</h3>
+                  <h3 className="font-semibold">{tr("Download format")}</h3>
                   <div className="mt-4 space-y-2">
                     {outputFormats.map((format) => (
                       <label
@@ -483,10 +481,10 @@ export default function CoordinateConverter() {
                         />
                         <span>
                           <strong className="block text-sm text-white">
-                            {format.label}
+                            {tr(format.label)}
                           </strong>
                           <span className="mt-1 block text-xs leading-5 text-slate-400">
-                            {format.description}
+                            {tr(format.description)}
                           </span>
                         </span>
                       </label>
@@ -496,12 +494,11 @@ export default function CoordinateConverter() {
                   {(outputFormat === "KML" ||
                     outputFormat === "GEOJSON") && (
                     <p className="mt-4 text-xs leading-5 text-amber-200/80">
-                      KML and GeoJSON are written as WGS 84 longitude and latitude.
-                      Elevation is retained as the third coordinate.
+                      {tr("KML and GeoJSON are written as WGS 84 longitude and latitude. Elevation is retained as the third coordinate.")}
                     </p>
                   )}
 
-                  {outputFormat === "DXF" && targetDefinition && (isGeographicCrs(targetDefinition) || crsUnitScale(targetDefinition) !== 1) && <p className="mt-4 text-xs text-amber-200">Choose a projected output CRS in metres for DXF export.</p>}
+                  {outputFormat === "DXF" && targetDefinition && (isGeographicCrs(targetDefinition) || crsUnitScale(targetDefinition) !== 1) && <p className="mt-4 text-xs text-amber-200">{tr("Choose a projected output CRS in metres for DXF export.")}</p>}
                   <button
                     type="button"
                     onClick={downloadConvertedFile}
@@ -509,7 +506,7 @@ export default function CoordinateConverter() {
                     className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Download size={18} />
-                    Download {outputFormat === "GEOJSON" ? "GeoJSON" : outputFormat}
+                    {tr("Download")} {outputFormat === "GEOJSON" ? "GeoJSON" : outputFormat}
                   </button>
                 </div>
               </div>
@@ -518,11 +515,8 @@ export default function CoordinateConverter() {
         </section>
 
         <section className="mt-8 rounded-3xl border border-amber-300/20 bg-amber-300/5 p-6 text-sm leading-6 text-amber-100/80">
-          <strong className="text-amber-200">Survey note:</strong>{" "}
-          Horizontal conversion retains elevation values, height units and the
-          original vertical datum. KML and GeoJSON use WGS 84 longitude/latitude.
-          Conversions requiring unavailable datum grids are reported. Use current
-          geodetic models where a survey requires an epoch-aware transformation.
+          <strong className="text-amber-200">{tr("Survey note:")}</strong>{" "}
+          {tr("Horizontal conversion retains elevation values, height units and the original vertical datum. KML and GeoJSON use WGS 84 longitude/latitude. Conversions requiring unavailable datum grids are reported. Use current geodetic models where a survey requires an epoch-aware transformation.")}
         </section>
       </div>
     </div>

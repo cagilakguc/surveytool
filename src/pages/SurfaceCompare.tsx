@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import ProjectPanel from "../components/ProjectPanel"
 import ReportDownloads from "../components/ReportDownloads"
@@ -64,6 +65,7 @@ function FilePanel({
   progress,
   onFile,
 }: FilePanelProps) {
+  const tr = useTranslation()
   const input = useRef<HTMLInputElement>(null)
 
   return (
@@ -79,12 +81,12 @@ function FilePanel({
           <p className="truncate font-semibold">
             {isLoading
               ? progress.stage || "Reading LandXML…"
-              : document?.fileName ?? "Choose a LandXML file"}
+              : document?.fileName ?? tr("Choose a LandXML file")}
           </p>
           <p className="mt-1 text-sm text-slate-400">
             {document
               ? `${document.surfaces.length} surface${document.surfaces.length === 1 ? "" : "s"}`
-              : "XML or LandXML · up to 100 MB"}
+              : tr("XML or LandXML · up to 100 MB")}
           </p>
         </div>
         <button
@@ -92,7 +94,7 @@ function FilePanel({
           onClick={() => input.current?.click()}
           className="rounded-full border border-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/10"
         >
-          {isLoading ? "Replace" : "Browse"}
+          {isLoading ? tr("Replace") : tr("Browse")}
         </button>
       </div>
 
@@ -136,6 +138,7 @@ function SurfaceSelect({
   value,
   onChange,
 }: SurfaceSelectProps) {
+  const tr = useTranslation()
   return (
     <label className="block text-sm font-medium text-slate-300">
       {label}
@@ -146,7 +149,7 @@ function SurfaceSelect({
       >
         {document.surfaces.map((surface, index) => (
           <option key={`${surface.name}-${index}`} value={index}>
-            {surface.name} · {surface.faces.length.toLocaleString("en-NZ")} faces
+            {surface.name} · {surface.faces.length.toLocaleString("en-NZ")} {tr("faces")}
           </option>
         ))}
       </select>
@@ -155,6 +158,7 @@ function SurfaceSelect({
 }
 
 function DifferenceMap({ comparison }: { comparison: SurfaceComparison }) {
+  const tr = useTranslation()
   const width = 900
   const height = 520
   const spanE = Math.max(comparison.bounds.maxE - comparison.bounds.minE, 0.001)
@@ -173,7 +177,7 @@ function DifferenceMap({ comparison }: { comparison: SurfaceComparison }) {
         viewBox={`0 0 ${width} ${height}`}
         className="h-auto w-full"
         role="img"
-        aria-label="Cut and fill difference map"
+        aria-label={tr("Cut and fill difference map")}
       >
         <rect width={width} height={height} fill="#07111f" />
         {comparison.cells.map((cell, index) => {
@@ -201,15 +205,16 @@ function DifferenceMap({ comparison }: { comparison: SurfaceComparison }) {
         })}
       </svg>
       <div className="flex flex-wrap items-center justify-between gap-3 px-2 py-3 text-xs text-slate-400">
-        <span>Rose: cut / design lower</span>
-        <span>Hover cells for thickness</span>
-        <span>Cyan: fill / design higher</span>
+        <span>{tr("Rose: cut / design lower")}</span>
+        <span>{tr("Hover cells for thickness")}</span>
+        <span>{tr("Cyan: fill / design higher")}</span>
       </div>
     </div>
   )
 }
 
 export default function SurfaceCompare() {
+  const tr = useTranslation()
   const abortRef = useRef<AbortController | null>(null)
   const [existing, setExisting] = useState<LandXmlDocument | null>(null)
   const [design, setDesign] = useState<LandXmlDocument | null>(null)
@@ -332,8 +337,8 @@ export default function SurfaceCompare() {
   return (
     <div className="relative z-10 min-h-screen px-6 py-20 md:py-24">
       <PageSeo
-        title="LandXML Surface Compare & Cut Fill Calculator | SurveyTool.io"
-        description="Compare two LandXML TIN surfaces online. Calculate cut and fill volumes, net volume, thickness statistics and inspect a visual difference map."
+        title={tr("LandXML Surface Compare & Cut Fill Calculator | SurveyTool.io")}
+        description={tr("Compare two LandXML TIN surfaces online. Calculate cut and fill volumes, net volume, thickness statistics and inspect a visual difference map.")}
         canonicalUrl="https://www.surveytool.io/tools/surface-compare"
       />
       <div className="mx-auto max-w-7xl">
@@ -342,7 +347,7 @@ export default function SurfaceCompare() {
           className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-slate-400 hover:text-cyan-300"
         >
           <ArrowLeft size={18} />
-          Back to home
+          {tr("Back to home")}
         </Link>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -351,15 +356,15 @@ export default function SurfaceCompare() {
               SurveyTool
             </p>
             <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-              LandXML Surface Compare
+              {tr("LandXML Surface Compare")}
             </h1>
             <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-400">
-              Load both TINs in the background, choose the surfaces and start the comparison when ready.
+              {tr("Load both TINs in the background, choose the surfaces and start the comparison when ready.")}
             </p>
           </div>
           <div className="inline-flex w-fit items-center gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200">
             <ShieldCheck size={20} />
-            Processed privately in your browser
+            {tr("Processed privately in your browser")}
           </div>
         </div>
 
@@ -373,14 +378,14 @@ export default function SurfaceCompare() {
         }}/>
         <div className="mt-10 grid gap-5 lg:grid-cols-2">
           <FilePanel
-            label="1 · Existing surface file"
+            label={tr("1 · Existing surface file")}
             document={existing}
             isLoading={loadingTarget === "existing"}
             progress={progress}
             onFile={(file) => void load(file, "existing")}
           />
           <FilePanel
-            label="2 · Design surface file"
+            label={tr("2 · Design surface file")}
             document={design}
             isLoading={loadingTarget === "design"}
             progress={progress}
@@ -395,7 +400,7 @@ export default function SurfaceCompare() {
             onClick={loadDemo}
             className="rounded-full border border-white/15 px-6 py-2.5 text-sm font-semibold hover:bg-white/10 disabled:opacity-50"
           >
-            Load comparison demo
+            {tr("Load comparison demo")}
           </button>
         </div>
 
@@ -414,7 +419,7 @@ export default function SurfaceCompare() {
           <div className="mt-8 space-y-8">
             <section className="grid gap-5 rounded-3xl border border-white/10 bg-white/5 p-6 lg:grid-cols-[1fr_1fr_260px]">
               <SurfaceSelect
-                label="Existing TIN"
+                label={tr("Existing TIN")}
                 document={existing}
                 value={existingIndex}
                 onChange={(value) => {
@@ -423,7 +428,7 @@ export default function SurfaceCompare() {
                 }}
               />
               <SurfaceSelect
-                label="Design TIN"
+                label={tr("Design TIN")}
                 document={design}
                 value={designIndex}
                 onChange={(value) => {
@@ -432,7 +437,7 @@ export default function SurfaceCompare() {
                 }}
               />
               <label className="block text-sm font-medium text-slate-300">
-                Analysis resolution
+                {tr("Analysis resolution")}
                 <input
                   type="range"
                   min="30"
@@ -446,7 +451,7 @@ export default function SurfaceCompare() {
                   className="mt-4 w-full accent-cyan-400"
                 />
                 <span className="mt-2 block text-xs text-slate-400">
-                  {resolution} cells across longest side
+                  {resolution} {tr("cells across longest side")}
                 </span>
               </label>
             </section>
@@ -454,9 +459,9 @@ export default function SurfaceCompare() {
             {analysisVersion === 0 && (
               <section className="rounded-3xl border border-cyan-400/20 bg-cyan-400/5 p-7 text-center">
                 <Play size={34} className="mx-auto text-cyan-300" />
-                <h2 className="mt-4 text-xl font-semibold">Surfaces are ready</h2>
+                <h2 className="mt-4 text-xl font-semibold">{tr("Surfaces are ready")}</h2>
                 <p className="mt-2 text-sm text-slate-400">
-                  The analysis starts only when you press the button, preventing the second upload from locking the page.
+                  {tr("The analysis starts only when you press the button, preventing the second upload from locking the page.")}
                 </p>
                 <button
                   type="button"
@@ -464,7 +469,7 @@ export default function SurfaceCompare() {
                   disabled={!!coordinateError || mapProject.loading || loadingTarget !== null}
                   className="mt-5 rounded-full bg-cyan-400 px-7 py-3 font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40"
                 >
-                  Run surface comparison
+                  {tr("Run surface comparison")}
                 </button>
               </section>
             )}
@@ -475,50 +480,50 @@ export default function SurfaceCompare() {
                   <div className="flex items-end justify-between gap-4">
                     <div>
                       <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-300">
-                        Results
+                        {tr("Results")}
                       </p>
-                      <h2 className="mt-2 text-2xl font-semibold">Cut, fill and thickness</h2>
+                      <h2 className="mt-2 text-2xl font-semibold">{tr("Cut, fill and thickness")}</h2>
                       <div className="mt-4"><ReportDownloads report={report}/></div>
                     </div>
                     <span className="hidden items-center gap-2 text-sm text-slate-400 sm:flex">
                       <Scale size={18} />
-                      {format(comparison.comparedArea)} m² compared
+                      {format(comparison.comparedArea)} {tr("m² compared")}
                     </span>
                   </div>
                   <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <ResultCard label="Cut volume" value={`${format(comparison.cutVolume)} m³`} tone="rose" />
-                    <ResultCard label="Fill volume" value={`${format(comparison.fillVolume)} m³`} tone="cyan" />
-                    <ResultCard label="Net volume" value={`${comparison.netVolume >= 0 ? "+" : ""}${format(comparison.netVolume)} m³`} tone="white" />
-                    <ResultCard label="Average thickness" value={`${comparison.averageDifference >= 0 ? "+" : ""}${format(comparison.averageDifference, 3)} m`} tone="white" />
+                    <ResultCard label={tr("Cut volume")} value={`${format(comparison.cutVolume)} m³`} tone="rose" />
+                    <ResultCard label={tr("Fill volume")} value={`${format(comparison.fillVolume)} m³`} tone="cyan" />
+                    <ResultCard label={tr("Net volume")} value={`${comparison.netVolume >= 0 ? "+" : ""}${format(comparison.netVolume)} m³`} tone="white" />
+                    <ResultCard label={tr("Average thickness")} value={`${comparison.averageDifference >= 0 ? "+" : ""}${format(comparison.averageDifference, 3)} m`} tone="white" />
                   </div>
                 </section>
 
                 <section className="grid gap-6 xl:grid-cols-[1fr_310px]">
                   {existingSelection?.crs ? (
-                    <Suspense fallback={<div role="status" className="rounded-3xl border border-white/10 p-8 text-sm text-slate-400">Loading survey map…</div>}>
+                    <Suspense fallback={<div role="status" className="rounded-3xl border border-white/10 p-8 text-sm text-slate-400">{tr("Loading survey map…")}</div>}>
                       <SurveyMap crs={existingSelection.crs} basemap={mapProject.settings.basemap} opacity={mapProject.settings.opacity} comparison={comparison} fallback={<DifferenceMap comparison={comparison} />} />
                     </Suspense>
                   ) : (
                     <div className="min-w-0 space-y-3">
-                      <p className="text-sm text-slate-400">Choose a recognised coordinate system above to add a background map.</p>
+                      <p className="text-sm text-slate-400">{tr("Choose a recognised coordinate system above to add a background map.")}</p>
                       <DifferenceMap comparison={comparison} />
                     </div>
                   )}
                   <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
                     <Layers3 className="text-cyan-300" />
-                    <h3 className="mt-4 text-lg font-semibold">Thickness check</h3>
+                    <h3 className="mt-4 text-lg font-semibold">{tr("Thickness check")}</h3>
                     <dl className="mt-5 space-y-3 text-sm">
-                      <Stat label="Minimum" value={`${format(comparison.minDifference, 3)} m`} />
-                      <Stat label="Maximum" value={`${format(comparison.maxDifference, 3)} m`} />
-                      <Stat label="Grid size" value={`${format(comparison.cellSize * linearScale, 2)} m`} />
-                      <Stat label="Valid samples" value={comparison.sampleCount.toLocaleString("en-NZ")} />
+                      <Stat label={tr("Minimum")} value={`${format(comparison.minDifference, 3)} m`} />
+                      <Stat label={tr("Maximum")} value={`${format(comparison.maxDifference, 3)} m`} />
+                      <Stat label={tr("Grid size")} value={`${format(comparison.cellSize * linearScale, 2)} m`} />
+                      <Stat label={tr("Valid samples")} value={comparison.sampleCount.toLocaleString("en-NZ")} />
                     </dl>
                     <button
                       type="button"
                       onClick={() => setAnalysisVersion(0)}
                       className="mt-6 w-full rounded-full border border-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/10"
                     >
-                      Change settings
+                      {tr("Change settings")}
                     </button>
                   </div>
                 </section>

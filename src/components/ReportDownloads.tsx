@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { useEffect, useState } from "react";
 import type { SurveyReport } from "../lib/surveyReports";
 import {
@@ -16,6 +17,7 @@ export default function ReportDownloads({
   disabled?: boolean;
   formats?: ReadonlyArray<"pdf" | "xlsx" | "csv">;
 }) {
+  const tr = useTranslation()
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [prepared, setPrepared] = useState<{
@@ -86,7 +88,7 @@ export default function ReportDownloads({
             className="rounded-full border border-cyan-300/30 bg-cyan-300/5 px-4 py-2 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/15 disabled:opacity-40"
           >
             {busy === format
-              ? "Preparing…"
+              ? tr("Preparing…")
               : `Download ${format.toUpperCase()}`}
           </button>
         ))}
@@ -97,7 +99,7 @@ export default function ReportDownloads({
           download={prepared.fileName}
           className="block text-xs text-cyan-300 underline"
         >
-          Download prepared {prepared.fileName.split(".").at(-1)?.toUpperCase()}
+          {tr("Download prepared")} {prepared.fileName.split(".").at(-1)?.toUpperCase()}
         </a>
       )}
       {error && (

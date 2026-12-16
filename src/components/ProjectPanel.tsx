@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -24,6 +25,7 @@ export default function ProjectPanel({
   onRestore: (state: Record<string, unknown>) => void;
   disabled?: boolean;
 }) {
+  const tr = useTranslation()
   const [title, setTitle] = useState("");
   const [id, setId] = useState("");
   const [projects, setProjects] = useState<WorkspaceProject[]>([]);
@@ -141,18 +143,16 @@ export default function ProjectPanel({
   return (
     <details className="my-6 rounded-2xl border border-white/10 bg-slate-900/60 p-4">
       <summary className="cursor-pointer text-sm font-semibold text-cyan-200">
-        Save / reopen project
+        {tr("Save / reopen project")}
       </summary>
       <p className="mt-3 text-xs leading-5 text-slate-400">
-        Files and settings are saved on this device and can be reopened offline
-        after the app is prepared. Download a project file to back up or move
-        your work. Results are recalculated after reopening.
+        {tr("Files and settings are saved on this device and can be reopened offline after the app is prepared. Download a project file to back up or move your work. Results are recalculated after reopening.")}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <input
-          aria-label="Saved project name"
+          aria-label={tr("Saved project name")}
           maxLength={200}
-          placeholder="Project name"
+          placeholder={tr("Project name")}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           className="min-w-0 rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm"
@@ -163,7 +163,7 @@ export default function ProjectPanel({
           onClick={() => void save()}
           className="rounded-lg bg-cyan-300 px-3 py-2 text-xs font-semibold text-slate-950"
         >
-          {id ? "Save changes" : "Save project"}
+          {id ? tr("Save changes") : tr("Save project")}
         </button>
         <button
           type="button"
@@ -190,7 +190,7 @@ export default function ProjectPanel({
           }}
           className="rounded-lg border border-white/20 px-3 py-2 text-xs"
         >
-          Download project file
+          {tr("Download project file")}
         </button>
         <button
           type="button"
@@ -198,7 +198,7 @@ export default function ProjectPanel({
           onClick={() => input.current?.click()}
           className="rounded-lg border border-white/20 px-3 py-2 text-xs"
         >
-          Open project file
+          {tr("Open project file")}
         </button>
         <input
           ref={input}
@@ -213,12 +213,12 @@ export default function ProjectPanel({
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <select
-          aria-label="Saved projects on this device"
+          aria-label={tr("Saved projects on this device")}
           value={selected}
           onChange={(event) => setSelected(event.target.value)}
           className="min-w-0 max-w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs"
         >
-          <option value="">Choose a saved project</option>
+          <option value="">{tr("Choose a saved project")}</option>
           {projects.map((project) => (
             <option key={project.id} value={project.id}>
               {project.title} · {new Date(project.savedAt).toLocaleString()}
@@ -237,13 +237,13 @@ export default function ProjectPanel({
           }}
           className="rounded-lg border border-white/20 px-3 py-2 text-xs disabled:opacity-40"
         >
-          Open saved project
+          {tr("Open saved project")}
         </button>
         <Link
           to="/projects"
           className="px-2 py-2 text-xs text-cyan-300 underline"
         >
-          All saved projects
+          {tr("All saved projects")}
         </Link>
       </div>
       {prepared && (
@@ -252,7 +252,7 @@ export default function ProjectPanel({
           download={prepared.fileName}
           className="mt-3 block text-xs text-cyan-300 underline"
         >
-          Download prepared project file
+          {tr("Download prepared project file")}
         </a>
       )}
       {message && (

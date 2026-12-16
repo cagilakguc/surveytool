@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 type DxfSettings = {
   includePoint: boolean
   includePointId: boolean
@@ -22,6 +23,7 @@ export default function DxfExportSettings({
   hasElevation,
   hasCode,
 }: DxfExportSettingsProps) {
+  const tr = useTranslation()
   function updateSetting<Key extends keyof DxfSettings>(
     key: Key,
     value: DxfSettings[Key],
@@ -41,22 +43,22 @@ export default function DxfExportSettings({
   return (
     <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
       <h2 className="text-xl font-semibold">
-        DXF Export Settings
+        {tr("DXF Export Settings")}
       </h2>
 
       <p className="mt-2 text-sm text-slate-400">
-        Choose which survey information should be included in the DXF.
+        {tr("Choose which survey information should be included in the DXF.")}
       </p>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <label className={activeCard}>
           <span>
             <span className="block font-medium">
-              Point markers
+              {tr("Point markers")}
             </span>
 
             <span className="mt-1 block text-sm text-slate-400">
-              Export each survey record as a 3D point.
+              {tr("Export each survey record as a 3D point.")}
             </span>
           </span>
 
@@ -73,11 +75,11 @@ export default function DxfExportSettings({
         <label className={activeCard}>
           <span>
             <span className="block font-medium">
-              Point ID labels
+              {tr("Point ID labels")}
             </span>
 
             <span className="mt-1 block text-sm text-slate-400">
-              Show the point name beside each point.
+              {tr("Show the point name beside each point.")}
             </span>
           </span>
 
@@ -94,13 +96,13 @@ export default function DxfExportSettings({
         <label className={hasElevation ? activeCard : disabledCard}>
           <span>
             <span className="block font-medium">
-              Elevation labels
+              {tr("Elevation labels")}
             </span>
 
             <span className="mt-1 block text-sm text-slate-400">
               {hasElevation
-                ? "Add the RL beside each survey point."
-                : "Not available because no elevation column is selected."}
+                ? tr("Add the RL beside each survey point.")
+                : tr("Not available because no elevation column is selected.")}
             </span>
           </span>
 
@@ -120,13 +122,13 @@ export default function DxfExportSettings({
         <label className={hasCode ? activeCard : disabledCard}>
           <span>
             <span className="block font-medium">
-              Feature code labels
+              {tr("Feature code labels")}
             </span>
 
             <span className="mt-1 block text-sm text-slate-400">
               {hasCode
-                ? "Display codes such as RPBC beside points."
-                : "Not available because no feature-code column is selected."}
+                ? tr("Display codes such as RPBC beside points.")
+                : tr("Not available because no feature-code column is selected.")}
             </span>
           </span>
 
@@ -144,13 +146,13 @@ export default function DxfExportSettings({
         <label className={hasCode ? activeCard : disabledCard}>
           <span>
             <span className="block font-medium">
-              Layers by feature code
+              {tr("Layers by feature code")}
             </span>
 
             <span className="mt-1 block text-sm text-slate-400">
               {hasCode
-                ? "Create separate layers such as RPBC and MH."
-                : "All points will use the SURVEY_POINTS layer."}
+                ? tr("Create separate layers such as RPBC and MH.")
+                : tr("All points will use the SURVEY_POINTS layer.")}
             </span>
           </span>
 
@@ -167,11 +169,11 @@ export default function DxfExportSettings({
 
         <label className="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
           <span className="block font-medium">
-            Text height
+            {tr("Text height")}
           </span>
 
           <span className="mt-1 block text-sm text-slate-400">
-            Drawing units used for DXF labels.
+            {tr("Drawing units used for DXF labels.")}
           </span>
 
           <input

@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import { useMemo, useState } from "react"
 import type { ChangeEvent } from "react"
@@ -47,6 +48,7 @@ function parseNumber(value: string | undefined) {
 }
 
 export default function CsvToDxf() {
+  const tr = useTranslation()
   const [fileName, setFileName] = useState("")
   const [rows, setRows] = useState<string[][]>([])
   const [hasHeader, setHasHeader] = useState(false)
@@ -330,8 +332,8 @@ export default function CsvToDxf() {
   return (
     <div className="relative z-10 min-h-screen px-6 py-24">
       <PageSeo
-        title="CSV & TXT to DXF Converter Online | SurveyTool.io"
-        description="Convert CSV and TXT survey point files to DXF online. Automatically detect delimiters, map point columns and download a CAD-ready DXF file."
+        title={tr("CSV & TXT to DXF Converter Online | SurveyTool.io")}
+        description={tr("Convert CSV and TXT survey point files to DXF online. Automatically detect delimiters, map point columns and download a CAD-ready DXF file.")}
         canonicalUrl="https://www.surveytool.io/tools/csv-to-dxf"
       />
 
@@ -341,7 +343,7 @@ export default function CsvToDxf() {
           className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-slate-400 transition hover:text-cyan-300"
         >
           <ArrowLeft size={18} />
-          Back to home
+          {tr("Back to home")}
         </Link>
 
         <div className="mb-10">
@@ -354,11 +356,9 @@ export default function CsvToDxf() {
           </h1>
 
           <p className="mt-4 max-w-2xl text-slate-400">
-            Upload a CSV or TXT survey point file, map its
-            columns, choose the DXF settings and download
-            the finished drawing.
+            {tr("Upload a CSV or TXT survey point file, map its columns, choose the DXF settings and download the finished drawing.")}
           </p>
-          <p className="mt-3 max-w-2xl text-sm text-slate-400">Coordinates stay in their source grid. To change country grids or coordinate systems, use the <Link to="/tools/coordinate-converter" className="font-semibold text-cyan-300 underline underline-offset-4">Global Coordinate & File Converter</Link>.</p>
+          <p className="mt-3 max-w-2xl text-sm text-slate-400">{tr("Coordinates stay in their source grid. To change country grids or coordinate systems, use the")} <Link to="/tools/coordinate-converter" className="font-semibold text-cyan-300 underline underline-offset-4">{tr("Global Coordinate & File Converter")}</Link>.</p>
         </div>
 
         <label className="flex cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-white/20 bg-white/5 px-8 py-20 transition hover:border-cyan-400">
@@ -368,11 +368,11 @@ export default function CsvToDxf() {
           />
 
           <div className="text-xl font-semibold">
-            Choose CSV or TXT File
+            {tr("Choose CSV or TXT File")}
           </div>
 
           <div className="mt-2 text-slate-400">
-            Comma, tab, semicolon and whitespace supported
+            {tr("Comma, tab, semicolon and whitespace supported")}
           </div>
 
           <input
@@ -385,7 +385,7 @@ export default function CsvToDxf() {
 
         {fileName && (
           <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-5">
-            <strong>Selected File:</strong>{" "}
+            <strong>{tr("Selected File:")}</strong>{" "}
             {fileName}
             {detectedFormat && (
               <span className="ml-3 text-sm text-cyan-300">
@@ -408,13 +408,11 @@ export default function CsvToDxf() {
           <>
             <div className="mt-8 rounded-3xl border border-cyan-500/20 bg-cyan-500/10 p-6">
               <h2 className="text-xl font-semibold">
-                Column Mapping
+                {tr("Column Mapping")}
               </h2>
 
               <p className="mt-2 text-sm text-slate-400">
-                Elevation and Feature Code are optional.
-                Select “Not included” when they are not
-                present in the point file.
+                {tr("Elevation and Feature Code are optional. Select “Not included” when they are not present in the point file.")}
               </p>
 
               <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -424,10 +422,10 @@ export default function CsvToDxf() {
                     className="rounded-2xl border border-white/10 bg-slate-950/40 p-4"
                   >
                     <span className="mb-2 block text-sm text-slate-300">
-                      {field.label}
+                      {tr(field.label)}
                       {field.optional && (
                         <span className="ml-2 text-slate-500">
-                          Optional
+                          {tr("Optional")}
                         </span>
                       )}
                     </span>
@@ -446,7 +444,7 @@ export default function CsvToDxf() {
                     >
                       {field.optional && (
                         <option value="">
-                          Not included
+                          {tr("Not included")}
                         </option>
                       )}
 
@@ -469,7 +467,7 @@ export default function CsvToDxf() {
 
             <div className="mt-8">
               <h2 className="text-xl font-semibold">
-                Data Check
+                {tr("Data Check")}
               </h2>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -484,7 +482,7 @@ export default function CsvToDxf() {
                   </div>
 
                   <div className="mt-1 text-sm text-slate-400">
-                    Total records
+                    {tr("Total records")}
                   </div>
                 </div>
 
@@ -499,7 +497,7 @@ export default function CsvToDxf() {
                   </div>
 
                   <div className="mt-1 text-sm text-slate-400">
-                    Valid points
+                    {tr("Valid points")}
                   </div>
                 </div>
 
@@ -514,7 +512,7 @@ export default function CsvToDxf() {
                   </div>
 
                   <div className="mt-1 text-sm text-slate-400">
-                    Invalid points
+                    {tr("Invalid points")}
                   </div>
                 </div>
 
@@ -529,7 +527,7 @@ export default function CsvToDxf() {
                   </div>
 
                   <div className="mt-1 text-sm text-slate-400">
-                    Feature codes
+                    {tr("Feature codes")}
                   </div>
                 </div>
               </div>
@@ -548,33 +546,28 @@ export default function CsvToDxf() {
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-semibold">
-                    Generate DXF
+                    {tr("Generate DXF")}
                   </h2>
 
                   <p className="mt-2 text-sm text-slate-400">
-                    Export {validPoints.length} valid
-                    survey points using the selected
-                    settings.
+                    {tr("Export")} {validPoints.length} {tr("valid survey points using the selected settings.")}
                   </p>
 
                   {!hasElevation && (
                     <p className="mt-2 text-sm text-cyan-300">
-                      No elevation selected. Points will
-                      be exported at Z = 0.
+                      {tr("No elevation selected. Points will be exported at Z = 0.")}
                     </p>
                   )}
 
                   {!hasCode && (
                     <p className="mt-2 text-sm text-cyan-300">
-                      No feature code selected. Points
-                      will use the SURVEY_POINTS layer.
+                      {tr("No feature code selected. Points will use the SURVEY_POINTS layer.")}
                     </p>
                   )}
 
                   {!hasExportContent && (
                     <p className="mt-2 text-sm text-amber-300">
-                      Select at least one available export
-                      option.
+                      {tr("Select at least one available export option.")}
                     </p>
                   )}
                 </div>
@@ -589,7 +582,7 @@ export default function CsvToDxf() {
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-cyan-400 px-7 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Download size={20} />
-                  Download DXF
+                  {tr("Download DXF")}
                 </button>
               </div>
             </div>

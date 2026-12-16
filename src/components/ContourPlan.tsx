@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import type { ContourPath } from "../lib/contourTerrain";
 export default function ContourPlan({
   paths,
@@ -8,6 +9,7 @@ export default function ContourPlan({
   boundaryId: string;
   onSelect: (id: string) => void;
 }) {
+  const tr = useTranslation()
   let minX = Infinity,
     maxX = -Infinity,
     minY = Infinity,
@@ -29,7 +31,7 @@ export default function ContourPlan({
         viewBox="0 0 1000 600"
         className="max-h-[320px] w-full"
         role="img"
-        aria-label="Contour plan overview; choose a contour to find it in the elevation review"
+        aria-label={tr("Contour plan overview; choose a contour to find it in the elevation review")}
       >
         {paths.slice(0, 2500).map((p) => (
           <path
@@ -59,17 +61,16 @@ export default function ContourPlan({
           >
             <title>
               {p.layer} · {p.id} ·{" "}
-              {p.elevation === null ? "Height required" : p.elevation}
+              {p.elevation === null ? tr("Height required") : p.elevation}
             </title>
           </path>
         ))}
         <text x="970" y="35" fill="#94a3b8" fontSize="22" textAnchor="end">
-          N ↑
+          {tr("N ↑")}
         </text>
       </svg>
       <p className="text-xs text-slate-400">
-        Cyan: assigned height · pink: review height · amber: clipping boundary.
-        Click a line to find it in the table.
+        {tr("Cyan: assigned height · pink: review height · amber: clipping boundary. Click a line to find it in the table.")}
         {paths.length > 2500
           ? " Overview shows the first 2,500 paths; all selected paths are processed."
           : ""}

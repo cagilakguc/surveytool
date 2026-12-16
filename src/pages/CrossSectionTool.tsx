@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import { assertSectionSettings } from "../lib/sectionOptions"
 import ProjectPanel from "../components/ProjectPanel"
@@ -102,6 +103,7 @@ function mergeDocuments(current: LandXmlDocument | null, incoming: LandXmlDocume
 }
 
 export default function CrossSectionTool() {
+  const tr = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const pointInputRef = useRef<HTMLInputElement>(null)
   const lineMarkingInputRef = useRef<HTMLInputElement>(null)
@@ -282,26 +284,26 @@ export default function CrossSectionTool() {
   return (
     <div className="relative z-10 min-h-screen px-6 py-20 md:py-24">
       <PageSeo
-        title="Cross Sections from LandXML, CSV, TXT and DXF | SurveyTool.io"
-        description="Combine LandXML surfaces and alignments with CSV, TXT or DXF as-built survey points, then draw cross sections and compare measured levels against TIN surfaces."
+        title={tr("Cross Sections from LandXML, CSV, TXT and DXF | SurveyTool.io")}
+        description={tr("Combine LandXML surfaces and alignments with CSV, TXT or DXF as-built survey points, then draw cross sections and compare measured levels against TIN surfaces.")}
         canonicalUrl="https://www.surveytool.io/tools/cross-section"
       />
 
       <div className="mx-auto max-w-7xl">
         <Link to="/" className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-slate-400 transition hover:text-cyan-300">
-          <ArrowLeft size={18} /> Back to home
+          <ArrowLeft size={18} /> {tr("Back to home")}
         </Link>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.3em] text-cyan-300">SurveyTool</p>
-            <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Mixed-format Cross Section</h1>
+            <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{tr("Mixed-format Cross Section")}</h1>
             <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-400">
-              Use LandXML for design surfaces and alignments, then add one or more CSV, TXT or DXF as-built files to plot measured points and level differences in the same section.
+              {tr("Use LandXML for design surfaces and alignments, then add one or more CSV, TXT or DXF as-built files to plot measured points and level differences in the same section.")}
             </p>
           </div>
           <div className="inline-flex w-fit items-center gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200">
-            <ShieldCheck size={20} /> Processed privately in your browser
+            <ShieldCheck size={20} /> {tr("Processed privately in your browser")}
           </div>
         </div>
 
@@ -333,8 +335,8 @@ export default function CrossSectionTool() {
             <section className="rounded-3xl border border-white/10 bg-white/5 p-6">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                 <div className="space-y-5">
-                  <FileList label="LandXML surfaces and alignments" files={xmlFiles} empty="No LandXML loaded" tone="cyan" />
-                  <FileList label="As-built point files" files={pointFiles} empty="No CSV, TXT or DXF loaded" tone="violet" />
+                  <FileList label={tr("LandXML surfaces and alignments")} files={xmlFiles} empty={tr("No LandXML loaded")} tone="cyan" />
+                  <FileList label={tr("As-built point files")} files={pointFiles} empty={tr("No CSV, TXT or DXF loaded")} tone="violet" />
                   {isReading && (
                     <div className="max-w-xl">
                       <div className="h-2 overflow-hidden rounded-full bg-white/10">
@@ -347,41 +349,41 @@ export default function CrossSectionTool() {
 
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <button type="button" onClick={() => inputRef.current?.click()} className="inline-flex items-center justify-center gap-2 rounded-full bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
-                    <FilePlus2 size={17} /> {isReading ? "Choose more files" : "Add source files"}
+                    <FilePlus2 size={17} /> {isReading ? tr("Choose more files") : tr("Add source files")}
                   </button>
                   <button type="button" onClick={reset} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold transition hover:bg-white/10">
-                    <RotateCcw size={17} /> Start over
+                    <RotateCcw size={17} /> {tr("Start over")}
                   </button>
                 </div>
               </div>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <Metric icon={Layers3} value={document?.surfaces.length ?? 0} label="TIN surfaces" />
-                <Metric icon={Route} value={document?.alignments.length ?? 0} label="Alignments" />
-                <Metric icon={Layers3} value={geometry.faces} label="TIN faces" />
-                <Metric icon={FileSpreadsheet} value={pointLayers.length} label="As-built layers" />
-                <Metric icon={FileSpreadsheet} value={asbuiltPointCount} label="As-built points" />
+                <Metric icon={Layers3} value={document?.surfaces.length ?? 0} label={tr("TIN surfaces")} />
+                <Metric icon={Route} value={document?.alignments.length ?? 0} label={tr("Alignments")} />
+                <Metric icon={Layers3} value={geometry.faces} label={tr("TIN faces")} />
+                <Metric icon={FileSpreadsheet} value={pointLayers.length} label={tr("As-built layers")} />
+                <Metric icon={FileSpreadsheet} value={asbuiltPointCount} label={tr("As-built points")} />
               </div>
             </section>
 
             {!document?.surfaces.length ? (
               <section className="rounded-3xl border border-amber-400/20 bg-amber-400/5 p-6 text-amber-200">
-                <h2 className="font-semibold">Add a LandXML TIN surface</h2>
-                <p className="mt-2 text-sm text-amber-200/80">Your as-built points have been kept. Add the XML containing the design or pavement surface; an alignment XML is optional but required for chainage.</p>
+                <h2 className="font-semibold">{tr("Add a LandXML TIN surface")}</h2>
+                <p className="mt-2 text-sm text-amber-200/80">{tr("Your as-built points have been kept. Add the XML containing the design or pavement surface; an alignment XML is optional but required for chainage.")}</p>
               </section>
             ) : showWorkspace ? (
               <LandXmlCrossSection document={document} pointLayers={pointLayers} lineMarking={lineMarking} settings={sectionSettings} onSettingsChange={setSectionSettings} onAddPointFiles={isReading?undefined:()=>pointInputRef.current?.click()} onAddLineMarking={readingLineMarking?undefined:()=>lineMarkingInputRef.current?.click()} onClearLineMarking={()=>setLineMarking(null)} readingLineMarking={readingLineMarking} />
             ) : (
               <section className="rounded-3xl border border-white/10 bg-white/5 p-7 text-center">
                 <Eye size={34} className="mx-auto text-cyan-300" />
-                <h2 className="mt-4 text-xl font-semibold">{workspaceIsTooLarge ? "Cross-section workspace safely paused" : "Geometry loaded successfully"}</h2>
+                <h2 className="mt-4 text-xl font-semibold">{workspaceIsTooLarge ? tr("Cross-section workspace safely paused") : tr("Geometry loaded successfully")}</h2>
                 <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-400">
                   {workspaceIsTooLarge
                     ? `The combined TIN contains ${geometry.faces.toLocaleString("en-NZ")} faces. Building the complete section index could exceed browser memory.`
                     : `The TIN contains ${geometry.faces.toLocaleString("en-NZ")} faces and ${asbuiltPointCount.toLocaleString("en-NZ")} measured points. Start the workspace when ready.`}
                 </p>
                 {!workspaceIsTooLarge && (
-                  <button type="button" onClick={() => setShowWorkspace(true)} className="mt-5 rounded-full bg-cyan-400 px-6 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-300">Build cross-section workspace</button>
+                  <button type="button" onClick={() => setShowWorkspace(true)} className="mt-5 rounded-full bg-cyan-400 px-6 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-300">{tr("Build cross-section workspace")}</button>
                 )}
               </section>
             )}
@@ -390,7 +392,7 @@ export default function CrossSectionTool() {
 
         {error && (
           <div role="alert" className="mt-6 rounded-2xl border border-rose-400/20 bg-rose-400/10 p-5 text-rose-200">
-            <strong className="block">Could not add this file</strong>
+            <strong className="block">{tr("Could not add this file")}</strong>
             <span className="mt-1 block text-sm text-rose-200/80">{error}</span>
           </div>
         )}
@@ -421,6 +423,7 @@ type UploadPanelProps = {
 }
 
 function UploadPanel({ isDragging, isReading, progress, setIsDragging, onDrop, onChoose, onDemo }: UploadPanelProps) {
+  const tr = useTranslation()
   return (
     <div
       onDragEnter={(event) => { event.preventDefault(); setIsDragging(true) }}
@@ -430,8 +433,8 @@ function UploadPanel({ isDragging, isReading, progress, setIsDragging, onDrop, o
       className={`mt-10 rounded-3xl border border-dashed px-8 py-16 text-center transition md:py-20 ${isDragging ? "border-cyan-300 bg-cyan-400/10" : "border-white/20 bg-white/5 hover:border-cyan-400/70"}`}
     >
       <Upload size={42} className="mx-auto text-cyan-300" />
-      <h2 className="mt-5 text-2xl font-semibold">{isReading ? progress.stage || "Reading files…" : "Drop XML, CSV, TXT and DXF files here"}</h2>
-      <p className="mx-auto mt-3 max-w-2xl text-slate-400">Select multiple files together or add them later. LandXML supplies surfaces and alignments; CSV, TXT and ASCII DXF supply measured as-built points.</p>
+      <h2 className="mt-5 text-2xl font-semibold">{isReading ? progress.stage || "Reading files…" : tr("Drop XML, CSV, TXT and DXF files here")}</h2>
+      <p className="mx-auto mt-3 max-w-2xl text-slate-400">{tr("Select multiple files together or add them later. LandXML supplies surfaces and alignments; CSV, TXT and ASCII DXF supply measured as-built points.")}</p>
       {isReading && (
         <div className="mx-auto mt-6 max-w-xl">
           <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-cyan-400 transition-[width]" style={{ width: `${Math.max(3, progress.percent)}%` }} /></div>
@@ -439,8 +442,8 @@ function UploadPanel({ isDragging, isReading, progress, setIsDragging, onDrop, o
         </div>
       )}
       <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <button type="button" onClick={onChoose} className="rounded-full bg-cyan-400 px-7 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300">{isReading ? "Choose more files" : "Choose source files"}</button>
-        <button type="button" disabled={isReading} onClick={onDemo} className="rounded-full border border-white/15 px-7 py-3 font-semibold text-white transition hover:bg-white/10 disabled:opacity-50">Load mixed-format demo</button>
+        <button type="button" onClick={onChoose} className="rounded-full bg-cyan-400 px-7 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300">{isReading ? tr("Choose more files") : tr("Choose source files")}</button>
+        <button type="button" disabled={isReading} onClick={onDemo} className="rounded-full border border-white/15 px-7 py-3 font-semibold text-white transition hover:bg-white/10 disabled:opacity-50">{tr("Load mixed-format demo")}</button>
       </div>
     </div>
   )

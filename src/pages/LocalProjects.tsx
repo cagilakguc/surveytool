@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -11,6 +12,7 @@ import PageSeo from "../components/PageSeo";
 import OfflineStatus from "../components/OfflineStatus";
 import { downloadReportBlob, safeReportName } from "../lib/surveyReports";
 export default function LocalProjects() {
+  const tr = useTranslation()
   const [projects, setProjects] = useState<WorkspaceProject[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
@@ -55,18 +57,16 @@ export default function LocalProjects() {
   return (
     <div className="relative z-10 mx-auto min-h-screen max-w-6xl px-6 py-20">
       <PageSeo
-        title="Saved Survey Projects | SurveyTool.io"
-        description="Reopen survey files and analysis settings saved on your device."
+        title={tr("Saved Survey Projects | SurveyTool.io")}
+        description={tr("Reopen survey files and analysis settings saved on your device.")}
         canonicalUrl="https://www.surveytool.io/projects"
       />
       <Link to="/" className="text-cyan-300">
         ← SurveyTool
       </Link>
-      <h1 className="mt-8 text-4xl font-bold">Saved projects</h1>
+      <h1 className="mt-8 text-4xl font-bold">{tr("Saved projects")}</h1>
       <p className="mt-4 max-w-2xl leading-7 text-slate-400">
-        Your saved files and settings are stored on this device. Use Download
-        project file inside a tool to keep a portable backup. Reopening a
-        project recalculates its results.
+        {tr("Your saved files and settings are stored on this device. Use Download project file inside a tool to keep a portable backup. Reopening a project recalculates its results.")}
       </p>
       <OfflineStatus />
       <div className="mt-6 flex flex-wrap gap-3">
@@ -80,7 +80,7 @@ export default function LocalProjects() {
             to={to}
             className="inline-flex min-h-11 items-center rounded-xl border border-white/15 px-4 py-2 text-sm text-cyan-200"
           >
-            {label} →
+            {tr(label)} →
           </Link>
         ))}
       </div>
@@ -90,7 +90,7 @@ export default function LocalProjects() {
         </p>
       )}
       {loading ? (
-        <p className="mt-8">Loading projects…</p>
+        <p className="mt-8">{tr("Loading projects…")}</p>
       ) : projects.length ? (
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {projects.map((project) => (
@@ -103,13 +103,13 @@ export default function LocalProjects() {
               </p>
               <h2 className="mt-2 text-xl font-semibold">{project.title}</h2>
               <p className="mt-2 text-xs text-slate-400">
-                Saved {new Date(project.savedAt).toLocaleString()}
+                {tr("Saved")} {new Date(project.savedAt).toLocaleString()}
               </p>
               <Link
                 to={`${projectRoutes[project.tool]}?project=${encodeURIComponent(project.id)}`}
                 className="mt-5 inline-block rounded-full bg-cyan-300 px-5 py-2 text-sm font-semibold text-slate-950"
               >
-                Open project
+                {tr("Open project")}
               </Link>
               <div className="mt-3 flex flex-wrap gap-3">
                 <button
@@ -127,7 +127,7 @@ export default function LocalProjects() {
                   }}
                   className="min-h-11 rounded-xl border border-white/15 px-4 py-2 text-xs"
                 >
-                  Download backup
+                  {tr("Download backup")}
                 </button>
                 <button
                   type="button"
@@ -135,7 +135,7 @@ export default function LocalProjects() {
                   onClick={() => setDeleting(project.id)}
                   className="min-h-11 px-2 text-xs text-slate-400 underline"
                 >
-                  Remove
+                  {tr("Remove")}
                 </button>
               </div>
               {deleting === project.id && (
@@ -145,8 +145,7 @@ export default function LocalProjects() {
                   className="mt-4 rounded-xl border border-rose-300/20 bg-rose-300/5 p-4 text-xs text-rose-100"
                 >
                   <p>
-                    Remove this saved copy from this device? Download a backup
-                    first if you need to keep it.
+                    {tr("Remove this saved copy from this device? Download a backup first if you need to keep it.")}
                   </p>
                   <div className="mt-3 flex gap-4">
                     <button
@@ -154,14 +153,14 @@ export default function LocalProjects() {
                       onClick={() => void remove(project.id)}
                       className="min-h-10 rounded-lg bg-rose-300 px-4 font-semibold text-slate-950"
                     >
-                      Remove saved copy
+                      {tr("Remove saved copy")}
                     </button>
                     <button
                       disabled={busy}
                       onClick={() => setDeleting("")}
                       className="min-h-10 underline"
                     >
-                      Keep project
+                      {tr("Keep project")}
                     </button>
                   </div>
                 </div>
@@ -171,10 +170,10 @@ export default function LocalProjects() {
         </div>
       ) : (
         <div className="mt-10 rounded-2xl border border-dashed border-white/20 p-8 text-slate-400">
-          No projects saved yet. Open a tool and use{" "}
-          <strong className="text-white">Save / reopen project</strong>.
+          {tr("No projects saved yet. Open a tool and use")}{" "}
+          <strong className="text-white">{tr("Save / reopen project")}</strong>.
           <Link to="/tools/as-built-check" className="mt-5 block text-cyan-300">
-            Open As-built vs Design →
+            {tr("Open As-built vs Design →")}
           </Link>
         </div>
       )}

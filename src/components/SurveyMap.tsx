@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { Maximize2 } from "lucide-react"
@@ -55,6 +56,7 @@ function featureStyle(feature: FeatureLike, cache: globalThis.Map<string, Style>
 }
 
 export default function SurveyMap({ crs, basemap, opacity, document, comparison, geometry, geometryContext = "export", heightUnitLabel, fallback, onSectionDraw, sectionLine, sectionLines, selectedAlignmentName, chainageInterval = 10, fullDetail = false, pointLabels = false, hiddenGeometryGroups, onGroupVisibilityChange }: SurveyMapProps) {
+  const tr = useTranslation()
   const labelsRef = useRef(pointLabels)
   labelsRef.current = pointLabels
   const [showTinEdges, setShowTinEdges] = useState(false)
@@ -276,27 +278,27 @@ export default function SurveyMap({ crs, basemap, opacity, document, comparison,
     }
   }, [basemap, canRender])
 
-  if (data.error || initialisationError) return <div className="min-w-0 space-y-3"><div role="alert" className="rounded-3xl border border-amber-400/20 bg-amber-400/5 p-6 text-sm leading-6 text-amber-100">{data.error || initialisationError} {geometry && geometryContext === "export" ? "Your source geometry and GIS export remain available." : "Your source coordinates and calculation results are retained."}</div>{fallback}</div>
+  if (data.error || initialisationError) return <div className="min-w-0 space-y-3"><div role="alert" className="rounded-3xl border border-amber-400/20 bg-amber-400/5 p-6 text-sm leading-6 text-amber-100">{data.error || initialisationError} {geometry && geometryContext === "export" ? tr("Your source geometry and GIS export remain available.") : tr("Your source coordinates and calculation results are retained.")}</div>{fallback}</div>
 
   return (
     <div className="survey-map overflow-hidden rounded-3xl border border-white/10 bg-slate-950">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-        <p className="min-w-0 text-xs text-slate-300"><strong className="text-white">{comparison ? "Surface difference" : "Survey map"}</strong> · {crs.code} · {basemap === "google" ? "Google satellite" : basemap === "aerial" ? "Aerial / satellite" : basemap === "street" ? "Street map" : "No background"}</p>
-        {fullDetail && <label className="inline-flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={showTinEdges} onChange={event => { setShowTinEdges(event.target.checked); edgesRef.current = event.target.checked; vectorRef.current?.changed() }} />TIN edges</label>}
-        {document?.alignments.length ? <label className="inline-flex items-center gap-2 text-xs text-amber-200"><input type="checkbox" checked={showChainages} onChange={(event)=>setShowChainages(event.target.checked)} className="accent-amber-400" />Show chainages</label> : null}
-        {onSectionDraw&&<button type="button" onClick={()=>{setDrawActive((value)=>!value);setDrawError("")}} className="rounded-full border border-rose-300/40 bg-rose-300/10 px-3 py-1.5 text-xs font-semibold text-rose-100">{drawActive?"Cancel drawing":"Draw section line"}</button>}
-        <button type="button" onClick={() => data.value && mapRef.current?.getView().fit(data.value.extent, { padding: [45, 45, 45, 45], maxZoom: 20, duration: 200 })} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold hover:bg-white/10"><Maximize2 size={14} />{geometry ? "Fit to points" : "Fit to surface"}</button>
+        <p className="min-w-0 text-xs text-slate-300"><strong className="text-white">{comparison ? tr("Surface difference") : tr("Survey map")}</strong> · {crs.code} · {basemap === "google" ? tr("Google satellite") : basemap === "aerial" ? tr("Aerial / satellite") : basemap === "street" ? tr("Street map") : tr("No background")}</p>
+        {fullDetail && <label className="inline-flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={showTinEdges} onChange={event => { setShowTinEdges(event.target.checked); edgesRef.current = event.target.checked; vectorRef.current?.changed() }} />{tr("TIN edges")}</label>}
+        {document?.alignments.length ? <label className="inline-flex items-center gap-2 text-xs text-amber-200"><input type="checkbox" checked={showChainages} onChange={(event)=>setShowChainages(event.target.checked)} className="accent-amber-400" />{tr("Show chainages")}</label> : null}
+        {onSectionDraw&&<button type="button" onClick={()=>{setDrawActive((value)=>!value);setDrawError("")}} className="rounded-full border border-rose-300/40 bg-rose-300/10 px-3 py-1.5 text-xs font-semibold text-rose-100">{drawActive?tr("Cancel drawing"):tr("Draw section line")}</button>}
+        <button type="button" onClick={() => data.value && mapRef.current?.getView().fit(data.value.extent, { padding: [45, 45, 45, 45], maxZoom: 20, duration: 200 })} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold hover:bg-white/10"><Maximize2 size={14} />{geometry ? tr("Fit to points") : tr("Fit to surface")}</button>
       </div>
       <div className="relative">
-        {drawActive&&<p role="status" className="pointer-events-none absolute left-3 right-3 top-3 z-10 rounded-xl bg-slate-950/95 p-3 text-xs text-rose-100">Click the start and end of the section line on the map.</p>}
-        <div ref={target} className="h-[440px] w-full outline-none sm:h-[540px]" tabIndex={0} role="region" aria-label="Interactive survey background map. Drag to pan and use the zoom buttons to zoom." onPointerLeave={() => setHover(null)} />
-        {tileError && <p role="status" className="pointer-events-none absolute left-3 right-3 top-3 rounded-xl bg-slate-950/95 p-3 text-xs leading-5 text-amber-200">Background tiles could not load. Try another background, or choose No background to keep inspecting the overlay.</p>}
+        {drawActive&&<p role="status" className="pointer-events-none absolute left-3 right-3 top-3 z-10 rounded-xl bg-slate-950/95 p-3 text-xs text-rose-100">{tr("Click the start and end of the section line on the map.")}</p>}
+        <div ref={target} className="h-[440px] w-full outline-none sm:h-[540px]" tabIndex={0} role="region" aria-label={tr("Interactive survey background map. Drag to pan and use the zoom buttons to zoom.")} onPointerLeave={() => setHover(null)} />
+        {tileError && <p role="status" className="pointer-events-none absolute left-3 right-3 top-3 rounded-xl bg-slate-950/95 p-3 text-xs leading-5 text-amber-200">{tr("Background tiles could not load. Try another background, or choose No background to keep inspecting the overlay.")}</p>}
         {basemap==="google"&&<span className="pointer-events-none absolute bottom-2 left-3 rounded bg-white/95 px-2 py-1 text-sm font-medium text-slate-800">Google Maps</span>}
-        {hover && <div className="pointer-events-none absolute bottom-10 left-3 max-w-[calc(100%-1.5rem)] rounded-xl border border-white/15 bg-slate-950/95 px-3 py-2 text-xs leading-5 text-white"><p className="font-semibold">{hover.name}</p>{Number.isFinite(hover.difference) && <p>Thickness Δ {hover.difference!.toFixed(3)} m</p>}{Number.isFinite(hover.easting) && Number.isFinite(hover.northing) && <p>{hover.coordinateLabel} · E {hover.easting!.toFixed(3)} · N {hover.northing!.toFixed(3)}</p>}{Number.isFinite(hover.elevation) && <p>{hover.coordinateLabel === "Face centre" ? "Mean face RL" : "RL"} {hover.elevation!.toFixed(3)} {document?.units ?? heightUnitLabel}</p>}</div>}
+        {hover && <div className="pointer-events-none absolute bottom-10 left-3 max-w-[calc(100%-1.5rem)] rounded-xl border border-white/15 bg-slate-950/95 px-3 py-2 text-xs leading-5 text-white"><p className="font-semibold">{hover.name}</p>{Number.isFinite(hover.difference) && <p>{tr("Thickness Δ")} {hover.difference!.toFixed(3)} m</p>}{Number.isFinite(hover.easting) && Number.isFinite(hover.northing) && <p>{hover.coordinateLabel} {tr("· E")} {hover.easting!.toFixed(3)} {tr("· N")} {hover.northing!.toFixed(3)}</p>}{Number.isFinite(hover.elevation) && <p>{hover.coordinateLabel === "Face centre" ? tr("Mean face RL") : tr("RL")} {hover.elevation!.toFixed(3)} {document?.units ?? heightUnitLabel}</p>}</div>}
       </div>
       <div className="space-y-3 px-4 py-3 text-xs text-slate-400">
         {(backgroundError||drawError)&&<p role="alert" className="text-amber-200">{backgroundError||drawError}</p>}
-        {comparison ? <div className="flex flex-wrap justify-between gap-2"><span className="text-rose-300">Rose: cut / design lower</span><span>Hover cells for thickness</span><span className="text-cyan-300">Cyan: fill / design higher</span></div> : <div className="flex flex-wrap gap-x-5 gap-y-3">{data.value?.groups.map((group) => <label key={group.id} className="flex min-w-0 items-center gap-2"><input type="checkbox" checked={!hidden.has(group.id)} onChange={(event) => {
+        {comparison ? <div className="flex flex-wrap justify-between gap-2"><span className="text-rose-300">{tr("Rose: cut / design lower")}</span><span>{tr("Hover cells for thickness")}</span><span className="text-cyan-300">{tr("Cyan: fill / design higher")}</span></div> : <div className="flex flex-wrap gap-x-5 gap-y-3">{data.value?.groups.map((group) => <label key={group.id} className="flex min-w-0 items-center gap-2"><input type="checkbox" checked={!hidden.has(group.id)} onChange={(event) => {
           const next = new Set(hidden)
           if (event.target.checked) next.delete(group.id); else next.add(group.id)
           hiddenGroups.current = next
@@ -306,8 +308,8 @@ export default function SurveyMap({ crs, basemap, opacity, document, comparison,
         }} className="accent-cyan-400" /><span style={{ color: group.colour }}>{group.label}</span></label>)}</div>}
         {data.value?.note && <p>{data.value.note}</p>}
         {crs.note && <p className="text-amber-200">{crs.note}</p>}
-        {basemap === "street" && <p><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer" className="underline">OpenFreeMap</a> · © <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer" className="underline">OpenMapTiles</a> · Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap</a></p>}
-        <p>{geometry && geometryContext === "export" ? "Map preview uses the output coordinate system. Export retains all features and vertices." : "Background imagery provides location context. Survey measurements use the source grid."}</p>
+        {basemap === "street" && <p><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer" className="underline">OpenFreeMap</a> · © <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer" className="underline">OpenMapTiles</a> {tr("· Data from")} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap</a></p>}
+        <p>{geometry && geometryContext === "export" ? tr("Map preview uses the output coordinate system. Export retains all features and vertices.") : tr("Background imagery provides location context. Survey measurements use the source grid.")}</p>
       </div>
     </div>
   )

@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language"
 import { useEffect, useRef, useState } from "react"
 import type { FormEvent } from "react"
 import { ArrowRight, Send, Sparkles, X } from "lucide-react"
@@ -20,6 +21,7 @@ export default function SurveyAssistant() {
 }
 
 function AssistantChat({ token }: { token?: string }) {
+  const tr = useTranslation()
   const { pathname } = useLocation()
   const dialog = useRef<HTMLDialogElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -97,7 +99,7 @@ function AssistantChat({ token }: { token?: string }) {
     <>
       <button
         type="button"
-        aria-label="Ask SurveyTool"
+        aria-label={tr("Ask SurveyTool")}
         aria-haspopup="dialog"
         aria-controls="surveytool-assistant"
         onClick={() => {
@@ -107,7 +109,7 @@ function AssistantChat({ token }: { token?: string }) {
         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-cyan-300 px-4 py-3 text-sm font-semibold text-slate-950 shadow-xl shadow-black/30 transition hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
       >
         <Sparkles aria-hidden="true" size={18} />
-        <span className="hidden sm:inline">Ask SurveyTool</span>
+        <span className="hidden sm:inline">{tr("Ask SurveyTool")}</span>
       </button>
 
       <dialog
@@ -119,21 +121,21 @@ function AssistantChat({ token }: { token?: string }) {
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <header className="flex flex-none items-center gap-3 border-b border-white/10 bg-slate-900 px-5 py-4">
             <Sparkles aria-hidden="true" size={23} className="text-cyan-300" />
-            <h2 id="surveytool-assistant-title" className="flex-1 text-lg font-semibold">Ask SurveyTool</h2>
-            <button type="button" onClick={close} aria-label="Close assistant" className="rounded-full p-2 text-slate-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-300">
+            <h2 id="surveytool-assistant-title" className="flex-1 text-lg font-semibold">{tr("Ask SurveyTool")}</h2>
+            <button type="button" onClick={close} aria-label={tr("Close assistant")} className="rounded-full p-2 text-slate-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-300">
               <X aria-hidden="true" size={20} />
             </button>
           </header>
 
           {token ? (
             <>
-              <div ref={log} role="log" aria-label="Conversation" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+              <div ref={log} role="log" aria-label={tr("Conversation")} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
                 {turns.length === 0 && !pending && (
                   <div className="space-y-3">
-                    <p className="text-sm leading-6 text-slate-300">Find the right tool or get help with an import or a survey check.</p>
+                    <p className="text-sm leading-6 text-slate-300">{tr("Find the right tool or get help with an import or a survey check.")}</p>
                     {starterQuestions.map((question) => (
-                      <button key={question} type="button" onClick={() => void send(question)} className="block w-full rounded-xl border border-white/10 px-3 py-2.5 text-left text-sm text-cyan-100 hover:border-cyan-300/60 hover:bg-cyan-300/5 focus-visible:outline-2 focus-visible:outline-cyan-300">
-                        {question}
+                      <button key={question} type="button" onClick={() => void send(tr(question))} className="block w-full rounded-xl border border-white/10 px-3 py-2.5 text-left text-sm text-cyan-100 hover:border-cyan-300/60 hover:bg-cyan-300/5 focus-visible:outline-2 focus-visible:outline-cyan-300">
+                        {tr(question)}
                       </button>
                     ))}
                   </div>
@@ -143,7 +145,7 @@ function AssistantChat({ token }: { token?: string }) {
                     <p className="ml-7 rounded-2xl bg-cyan-300/10 px-4 py-3 text-sm leading-6 wrap-anywhere">{question}</p>
                     <div className="mr-4 rounded-2xl bg-slate-900 px-4 py-3 text-sm leading-6 text-slate-200">
                       {reply.source === "guide" && (
-                        <p className="mb-2 text-xs text-slate-400">From SurveyTool’s guides · Live AI unavailable</p>
+                        <p className="mb-2 text-xs text-slate-400">{tr("From SurveyTool’s guides · Live AI unavailable")}</p>
                       )}
                       <p className="whitespace-pre-wrap wrap-anywhere">{reply.answer}</p>
                       {reply.links.length > 0 && (
@@ -163,31 +165,31 @@ function AssistantChat({ token }: { token?: string }) {
                 {pending && (
                   <>
                     <p className="ml-7 rounded-2xl bg-cyan-300/10 px-4 py-3 text-sm leading-6 wrap-anywhere">{pending}</p>
-                    <p role="status" className="text-sm text-slate-400">Looking up your question…</p>
+                    <p role="status" className="text-sm text-slate-400">{tr("Looking up your question…")}</p>
                   </>
                 )}
               </div>
 
               <form onSubmit={submit} className="flex-none space-y-3 border-t border-white/10 p-4">
                 {error && <p role="alert" className="text-sm text-amber-200">{error}</p>}
-                <label htmlFor="surveytool-question" className="sr-only">Your question</label>
+                <label htmlFor="surveytool-question" className="sr-only">{tr("Your question")}</label>
                 <div className="flex items-end gap-2">
-                  <textarea id="surveytool-question" value={draft} onChange={(event) => setDraft(event.target.value)} readOnly={Boolean(pending)} maxLength={assistantQuestionLimit} rows={2} placeholder="Ask a surveying question…" aria-describedby="surveytool-privacy" className="min-w-0 flex-1 resize-none rounded-xl border border-white/15 bg-slate-900 px-3 py-2 leading-6 outline-none focus:border-cyan-300" />
-                  <button type="submit" disabled={!draft.trim() || Boolean(pending)} aria-label="Send question" className="grid size-11 shrink-0 place-items-center rounded-xl bg-cyan-300 text-slate-950 hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-40">
+                  <textarea id="surveytool-question" value={draft} onChange={(event) => setDraft(event.target.value)} readOnly={Boolean(pending)} maxLength={assistantQuestionLimit} rows={2} placeholder={tr("Ask a surveying question…")} aria-describedby="surveytool-privacy" className="min-w-0 flex-1 resize-none rounded-xl border border-white/15 bg-slate-900 px-3 py-2 leading-6 outline-none focus:border-cyan-300" />
+                  <button type="submit" disabled={!draft.trim() || Boolean(pending)} aria-label={tr("Send question")} className="grid size-11 shrink-0 place-items-center rounded-xl bg-cyan-300 text-slate-950 hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-40">
                     <Send aria-hidden="true" size={17} />
                   </button>
                 </div>
-                <p id="surveytool-privacy" className="text-xs leading-5 text-slate-400">AI receives your message and current tool page. Remove private project details before sending.</p>
+                <p id="surveytool-privacy" className="text-xs leading-5 text-slate-400">{tr("AI receives your message and current tool page. Remove private project details before sending.")}</p>
               </form>
             </>
           ) : (
             <div className="overflow-y-auto p-5">
-              <p className="text-sm leading-6 text-slate-300">Sign in to ask about tools, file imports and survey checks.</p>
-              <Link to={`/auth?next=${encodeURIComponent(pathname)}`} onClick={close} className="mt-4 inline-flex rounded-full bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-200">Sign in</Link>
+              <p className="text-sm leading-6 text-slate-300">{tr("Sign in to ask about tools, file imports and survey checks.")}</p>
+              <Link to={`/auth?next=${encodeURIComponent(pathname)}`} onClick={close} className="mt-4 inline-flex rounded-full bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-200">{tr("Sign in")}</Link>
             </div>
           )}
           <div className="flex-none border-t border-white/10 px-5 py-3">
-            <Link to="/help" onClick={close} className="text-xs font-semibold text-cyan-200 hover:underline">Help & Feedback</Link>
+            <Link to="/help" onClick={close} className="text-xs font-semibold text-cyan-200 hover:underline">{tr("Help & Feedback")}</Link>
           </div>
         </div>
       </dialog>

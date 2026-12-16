@@ -1,3 +1,5 @@
+import { useTranslation } from "../i18n/language"
+import { useLanguage, setLanguage } from "../i18n/language"
 import { useMemo, useState } from "react"
 import type { ChangeEvent } from "react"
 import { Link } from "react-router-dom"
@@ -23,7 +25,7 @@ import { parseRawCsv, pairsToCsv, readingsToCsv } from "../lib/rawCsv"
 import { checkTraverseClosure } from "../lib/traverseClosure"
 import type { TraverseClosureResult } from "../lib/traverseClosure"
 
-type Language = "en" | "tr"
+
 
 const copy = {
   en: {
@@ -237,7 +239,8 @@ function formatNumber(value: number, digits: number) {
 }
 
 export default function NetworkAdjustment() {
-  const [language, setLanguage] = useState<Language>("en")
+  const tr = useTranslation()
+  const language = useLanguage()
   const t: Copy = copy[language]
 
   const [rawText, setRawText] = useState("")
@@ -392,8 +395,8 @@ export default function NetworkAdjustment() {
   return (
     <div className="relative z-10 mx-auto max-w-6xl px-6 py-12 text-slate-100">
       <PageSeo
-        title="Network Adjustment (3D) | Survey Tool"
-        description="Least-squares adjustment of total-station networks with heights, traverse closure and Starnet raw file import."
+        title={tr("Network Adjustment (3D) | Survey Tool")}
+        description={tr("Least-squares adjustment of total-station networks with heights, traverse closure and Starnet raw file import.")}
         canonicalUrl="https://www.surveytool.io/tools/network-adjustment"
       />
 

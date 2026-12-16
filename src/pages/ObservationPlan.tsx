@@ -1,3 +1,5 @@
+import { useTranslation } from "../i18n/language"
+import { useLanguage, setLanguage } from "../i18n/language"
 import { useMemo, useState } from "react"
 import type { ChangeEvent, ReactElement } from "react"
 import { Link } from "react-router-dom"
@@ -10,7 +12,7 @@ import type { JobObservation, ObservationData, PlanSetup } from "../lib/observat
 import { buildTraverseChain } from "../lib/traverseChain"
 import type { ChainLink, TraverseChain } from "../lib/traverseChain"
 
-type Language = "en" | "tr"
+
 
 const copy = {
   en: {
@@ -319,7 +321,8 @@ function SetupsView({ data, includeDeleted, t, card }: { data: ObservationData; 
 }
 
 export default function ObservationPlan() {
-  const [language, setLanguage] = useState<Language>("en")
+  const tr = useTranslation()
+  const language = useLanguage()
   const t: Copy = copy[language]
 
   const [data, setData] = useState<ObservationData | null>(null)
@@ -474,8 +477,8 @@ export default function ObservationPlan() {
   return (
     <div className="relative z-10 mx-auto max-w-6xl px-6 py-12 text-slate-100">
       <PageSeo
-        title="Observation Plan | Survey Tool"
-        description="Plan view of total-station observations using the coordinates held at the time of each measurement."
+        title={tr("Observation Plan | Survey Tool")}
+        description={tr("Plan view of total-station observations using the coordinates held at the time of each measurement.")}
         canonicalUrl="https://www.surveytool.io/tools/observation-plan"
       />
 
