@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import { createClient } from "@supabase/supabase-js"
+import type { SupabaseClient } from "@supabase/supabase-js"
 import Stripe from "stripe"
 
 export class HttpError extends Error {
@@ -14,10 +15,10 @@ export function serverClients() {
   return { supabase: createClient(url, key, { auth: { persistSession: false } }), stripe: new Stripe(stripeKey) }
 }
 
-export async function authenticatedUser(req: VercelRequest) {
+export async function authenticatedUser(req: VercelRequest, authClient?: SupabaseClient) {
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, "")
   if (!token) throw new HttpError(401, "Please sign in first.")
-  const { supabase } = serverClients()
+  const supabase = authClient ?? serverClients().supabase
   const { data, error } = await supabase.auth.getUser(token)
   if (error || !data.user) throw new HttpError(401, "Your session has expired. Please sign in again.")
   return data.user
