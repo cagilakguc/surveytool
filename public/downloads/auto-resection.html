@@ -43,6 +43,11 @@
   details summary{cursor:pointer;font-weight:600;padding:4px 0}
   .alt{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
   .hidden{display:none}
+  .dms{display:grid;grid-template-columns:1.15fr auto 1fr auto 1.25fr auto;align-items:center;gap:3px}
+  .dms input{padding:9px 4px;text-align:center;min-width:0}
+  .dms span{color:var(--mute);font-weight:600}
+  .meas .grid4.two{grid-template-columns:1fr 1fr}
+  input.err{border-color:var(--bad);background:#fdecea}
   .preview{max-height:130px;overflow:auto;margin-top:6px}
   @media (max-width:520px){.meas .grid4{grid-template-columns:1fr 1fr}.res{font-size:12px}.res td,.res th{padding:4px 2px}}
 </style>
@@ -78,12 +83,17 @@
 
   <div id="rawPane">
     <div class="row">
+      <div><label for="gun">Total station</label><select id="gun"></select></div>
+      <div><label for="gunAcc">Angle accuracy (from its label or spec sheet)</label><select id="gunAcc"></select></div>
+    </div>
+    <p class="note" id="gunHint" style="margin:6px 0 10px"></p>
+    <div class="row">
       <div><label>Instrument height (m)</label><input id="hi" inputmode="decimal" placeholder="0.000"></div>
       <div><label>Target height (m)</label><input id="htDef" inputmode="decimal" placeholder="0.000"></div>
     </div>
     <div id="measList" style="margin-top:10px"></div>
     <div class="row"><button class="pri" id="addMeas">+ Add observation</button><button id="clrMeas">Clear all</button></div>
-    <p class="note">Measure the targets with distance from a temporary station in your field software (any coordinates and orientation), then enter the HA, VA (zenith) and SD shown on screen.</p>
+    <p class="note">Enter the HA, VA (zenith: 90° is level) and SD shown on screen. Do not move the instrument or reset the HA between targets.</p>
   </div>
 
   <div id="locPane" class="hidden">
@@ -122,7 +132,7 @@
   <details><summary>Settings</summary>
     <div class="row" style="margin-top:8px">
       <div><label>Angle unit</label><select id="angUnit">
-        <option value="dms">Degrees (ddd.mmss)</option>
+        <option value="dms">Degrees, minutes, seconds</option>
         <option value="deg">Degrees (decimal)</option>
         <option value="gon">Gons (400)</option>
       </select></div>
@@ -154,6 +164,12 @@ var Core = (function(){
     if (str === '') return NaN;
     if (unit === 'gon') return parseFloat(str) * Math.PI / 200;
     if (unit === 'deg') return parseFloat(str) * RHO;
+    if (str.indexOf(':') >= 0){ // d:m:s from the three boxes; every part is required
+      var q = str.split(':').map(function(x){ return x.trim(); });
+      if (q.length !== 3 || !/^\d+$/.test(q[0]) || !/^\d+$/.test(q[1]) || !/^(\d+\.?\d*|\.\d+)$/.test(q[2])) return NaN;
+      if (+q[0] > 360 || +q[1] >= 60 || +q[2] >= 60) return NaN;
+      return (+q[0] + q[1]/60 + q[2]/3600) * RHO;
+    }
     // dms ddd.mmss[s...]
     var neg = str[0] === '-'; if (neg) str = str.slice(1);
     if (!/^\d*(\.\d*)?$/.test(str)) return NaN;
@@ -166,6 +182,32 @@ var Core = (function(){
     var v = (d + m/60 + s/3600) * RHO;
     return neg ? -v : v;
   }
+  // any stored or pasted DMS text -> [d, m, s] strings
+  function splitDms(str){
+    str = String(str === undefined || str === null ? '' : str).trim();
+    if (str === '') return ['', '', ''];
+    if (str.indexOf(':') >= 0){ var a = str.split(':'); return [a[0] || '', a[1] || '', a[2] || '']; }
+    str = str.replace(',', '.');
+    if (/^\d+$/.test(str)) return [str, '00', '00'];
+    var p = str.match(/^(\d*)\.(\d+)$/);
+    if (p){ // packed ddd.mmss
+      var f = p[2]; while (f.length < 4) f += '0';
+      return [p[1] || '0', f.slice(0,2), f.slice(2,4) + (f.length > 4 ? '.' + f.slice(4) : '')];
+    }
+    var g = str.match(/\d+(\.\d+)?/g) || [];
+    return [g[0] || '', g[1] || '', g[2] || ''];
+  }
+  // radians -> text for the input boxes
+  function angleToInput(rad, unit){
+    if (!isFinite(rad)) return '';
+    if (unit === 'gon') return String(+(rad * 200 / Math.PI).toFixed(6));
+    if (unit === 'deg') return String(+(rad / RHO).toFixed(7));
+    var tot = Math.round(rad / RHO * 360000); // 0.01"
+    var d = Math.floor(tot / 360000), m = Math.floor((tot - d*360000) / 6000), s = (tot - d*360000 - m*6000) / 100;
+    return d + ':' + String(m).padStart(2,'0') + ':' + (s < 10 ? '0' : '') + s;
+  }
+  // distance-dependent tolerance for an instrument: 3 x (angle accuracy + 2 ppm EDM)
+  function gunPpm(sec){ return Math.round(3 * (sec * 4.848 + 2)); }
   function norm(a){ a = a % (2*Math.PI); return a < 0 ? a + 2*Math.PI : a; }
   function fmtAngle(rad, unit){
     rad = norm(rad);
@@ -383,7 +425,7 @@ var Core = (function(){
     return { sols: sols.slice(0, 6), total: sols.length, n: n, capped: capped };
   }
 
-  return { parseAngle: parseAngle, fmtAngle: fmtAngle, parseTable: parseTable, num: num, guessCols: guessCols,
+  return { parseAngle: parseAngle, splitDms: splitDms, angleToInput: angleToInput, gunPpm: gunPpm, fmtAngle: fmtAngle, parseTable: parseTable, num: num, guessCols: guessCols,
            extractPoints: extractPoints, rawToLocal: rawToLocal, fit: fit, apply: apply, solve: solve };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
@@ -395,7 +437,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   var $ = function(id){ return document.getElementById(id); };
   var KEY = 'autoResection.v1';
   var S = { ctrlText:'', ctrlCols:null, locText:'', locCols:null, mode:'raw', meas:[{ha:'',va:'',sd:'',ht:''}],
-            hi:'', htDef:'', tN:'0', tE:'0', tZ:'0', locSel:'',
+            gun:'', gunAcc:'', hi:'', htDef:'', tN:'0', tE:'0', tZ:'0', locSel:'',
             angUnit:'dms', gridScale:'1', tol:'0.03', ppm:'50', tolZ:'0.10', useZ:true, freeScale:false };
   try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) Object.keys(saved).forEach(function(k){ S[k] = saved[k]; }); } catch(e){}
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -480,14 +522,23 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('tabLoc').addEventListener('click', function(){ setMode('loc'); });
 
   // ----- raw measurements -----
+  function angleCell(label, i, f, val, u){
+    var lab = '<label>'+label+(S.angUnit === 'dms' ? '' : ' '+u)+'</label>';
+    if (S.angUnit !== 'dms') return '<div>'+lab+'<input inputmode="decimal" aria-label="'+label+'" data-i="'+i+'" data-f="'+f+'" value="'+esc(val)+'"></div>';
+    var p = Core.splitDms(val), sym = ['°','′','″'], nm = ['degrees','minutes','seconds'], ph = ['ddd','mm','ss'];
+    return '<div>'+lab+'<div class="dms">'+p.map(function(v, k){
+      return '<input inputmode="decimal" autocomplete="off" aria-label="'+label+' '+nm[k]+'" placeholder="'+ph[k]+'" data-i="'+i+'" data-f="'+f+'" data-p="'+k+'" class="'+(dmsBad(v, k) ? 'err' : '')+'" value="'+esc(v)+'"><span>'+sym[k]+'</span>';
+    }).join('')+'</div></div>';
+  }
+  function dmsBad(v, k){ return v !== '' && !((k === 2 ? /^(\d+\.?\d*|\.\d+)$/ : /^\d+$/).test(v) && (k ? +v < 60 : +v <= 360)); }
   function renderMeas(){
     var u = S.angUnit === 'gon' ? 'ᵍ' : '°';
     var h = '';
     S.meas.forEach(function(m, i){
       h += '<div class="meas"><div class="hd"><span>Obs '+(i+1)+'</span><button class="sm" data-del="'+i+'">Delete</button></div>'+
-        '<div class="grid4">'+
-        '<div><label>HA '+u+'</label><input inputmode="decimal" data-i="'+i+'" data-f="ha" value="'+esc(m.ha)+'"></div>'+
-        '<div><label>VA (zenith) '+u+'</label><input inputmode="decimal" data-i="'+i+'" data-f="va" value="'+esc(m.va)+'"></div>'+
+        '<div class="grid4'+(S.angUnit === 'dms' ? ' two' : '')+'">'+
+        angleCell('HA', i, 'ha', m.ha, u)+
+        angleCell('VA (zenith)', i, 'va', m.va, u)+
         '<div><label>SD (m)</label><input inputmode="decimal" data-i="'+i+'" data-f="sd" value="'+esc(m.sd)+'"></div>'+
         '<div><label>Target ht</label><input inputmode="decimal" data-i="'+i+'" data-f="ht" value="'+esc(m.ht)+'" placeholder="'+esc(S.htDef || '0')+'"></div>'+
         '</div></div>';
@@ -496,7 +547,33 @@ if (typeof module !== 'undefined') module.exports = Core;
   }
   $('measList').addEventListener('input', function(e){
     var t = e.target; if (!t.dataset.f) return;
-    S.meas[+t.dataset.i][t.dataset.f] = t.value; save(); computeSoon();
+    if (t.dataset.p === undefined) S.meas[+t.dataset.i][t.dataset.f] = t.value;
+    else dmsInput(t, e.inputType || '');
+    save(); computeSoon();
+  });
+  function dmsInput(t, type){
+    var box = t.closest('.dms').querySelectorAll('input'), k = +t.dataset.p;
+    var v = t.value.replace(',', '.'), go = false, del = type.indexOf('delete') === 0;
+    // a whole angle pasted into one box
+    if (!del && /^\s*\d+\s*[°:\s]\s*\d+\s*['′’:\s]\s*\d|^\s*\d+\.\d{4,}\s*$/.test(v) && k === 0){
+      Core.splitDms(v.indexOf(':') >= 0 ? v.replace(/\s/g, '') : v).forEach(function(x, j){ box[j].value = x; });
+      k = 2; go = true;
+    } else {
+      // a dot or space after degrees or minutes means "next box"
+      if (k < 2 && /[.\s]$/.test(v)){ v = v.replace(/[.\s]+$/, ''); go = v !== ''; }
+      if (t.value !== v) t.value = v;
+      if (!del && k < 2 && v.length >= (k ? 2 : 3) && !dmsBad(v, k)) go = true;
+    }
+    var vals = Array.prototype.map.call(box, function(b, j){ b.classList.toggle('err', dmsBad(b.value.trim(), j)); return b.value.trim(); });
+    S.meas[+t.dataset.i][t.dataset.f] = vals.join('') === '' ? '' : vals.join(':');
+    if (go) focusNext(box[k]);
+  }
+  function focusNext(el){
+    var all = Array.prototype.slice.call($('measList').querySelectorAll('input')), n = all[all.indexOf(el) + 1];
+    if (n){ n.focus(); n.select(); }
+  }
+  $('measList').addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && e.target.dataset.f){ e.preventDefault(); focusNext(e.target); }
   });
   $('measList').addEventListener('click', function(e){
     var d = e.target.dataset.del; if (d === undefined) return;
@@ -505,7 +582,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   });
   $('addMeas').addEventListener('click', function(){
     S.meas.push({ha:'',va:'',sd:'',ht:''}); save(); renderMeas();
-    var ins = $('measList').querySelectorAll('input[data-f="ha"]'); ins[ins.length-1].focus();
+    $('measList').querySelector('input[data-f="ha"][data-i="'+(S.meas.length-1)+'"]').focus();
   });
   $('clrMeas').addEventListener('click', function(){
     if (!confirmClear()) return;
@@ -521,13 +598,45 @@ if (typeof module !== 'undefined') module.exports = Core;
     return false;
   }
 
+  // ----- instrument -----
+  var GUNS = [
+    ['Trimble', ['S3','S5','S6','S7','S8','S9','SX10','SX12','C5','Other Trimble']],
+    ['Leica', ['TS13','TS15','TS16','TS60','MS60','iCON','Other Leica']],
+    ['Topcon', ['GT series','DS series','PS series','Other Topcon']],
+    ['Sokkia', ['iX series','SX series','Other Sokkia']],
+    ['Other', ['Other total station']]
+  ];
+  $('gun').innerHTML = '<option value="">Choose…</option>' + GUNS.map(function(g){
+    return '<optgroup label="'+g[0]+'">'+g[1].map(function(m){
+      return '<option value="'+g[0]+'|'+m+'">'+(m.indexOf('Other') === 0 ? m : g[0]+' '+m)+'</option>';
+    }).join('')+'</optgroup>';
+  }).join('');
+  $('gunAcc').innerHTML = '<option value="">Not sure</option>' + ['0.5','1','2','3','5','7'].map(function(a){ return '<option value="'+a+'">'+a+'″</option>'; }).join('');
+  function gunHint(){
+    var b = S.gun.split('|')[0], h = '';
+    if (b === 'Trimble') h = 'In Trimble Access, do not start a station setup. Tap the instrument icon, then Survey Basic, aim at the target and press Enter to see HA, VA and SD. Tap Clear before the next target.';
+    else if (b) h = 'Use a screen that shows raw HA, VA and SD. Check that VA is set to zenith (90° is level).';
+    if (S.gunAcc) h += (h ? ' ' : '') + 'Matching allows ' + (S.ppm || '0') + ' ppm of distance (change it in Settings).';
+    $('gunHint').textContent = h; $('gunHint').classList.toggle('hidden', !h);
+  }
+  $('gun').value = S.gun; $('gunAcc').value = S.gunAcc;
+  $('gun').addEventListener('change', function(){ S.gun = $('gun').value; save(); gunHint(); });
+  $('gunAcc').addEventListener('change', function(){
+    S.gunAcc = $('gunAcc').value;
+    S.ppm = S.gunAcc ? String(Core.gunPpm(+S.gunAcc)) : '50';
+    $('ppm').value = S.ppm; save(); gunHint(); compute();
+  });
+
   // ----- simple bound inputs -----
   ['hi','htDef','tN','tE','tZ','locSel','gridScale','tol','ppm','tolZ'].forEach(function(id){
     $(id).value = S[id];
-    $(id).addEventListener('input', function(){ S[id] = $(id).value; save(); if (id === 'htDef') renderMeas(); computeSoon(); });
+    $(id).addEventListener('input', function(){ S[id] = $(id).value; save(); if (id === 'htDef') renderMeas(); if (id === 'ppm') gunHint(); computeSoon(); });
   });
   $('angUnit').value = S.angUnit;
-  $('angUnit').addEventListener('change', function(){ S.angUnit = $('angUnit').value; save(); renderMeas(); compute(); });
+  $('angUnit').addEventListener('change', function(){
+    var old = S.angUnit, u = $('angUnit').value;
+    S.meas.forEach(function(m){ ['ha','va'].forEach(function(f){ if (m[f] !== '') m[f] = Core.angleToInput(Core.parseAngle(m[f], old), u); }); });
+    S.angUnit = u; save(); renderMeas(); compute(); });
   ['useZ','freeScale'].forEach(function(id){
     $(id).checked = !!S[id];
     $(id).addEventListener('change', function(){ S[id] = $(id).checked; save(); compute(); });
@@ -633,6 +742,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   }
 
   // ----- init -----
+  gunHint();
   renderMeas();
   if (S.ctrlText) loadCtrl(S.ctrlText, true);
   if (S.locText) loadLoc(S.locText, true);
