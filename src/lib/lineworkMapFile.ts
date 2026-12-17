@@ -1,8 +1,8 @@
 import { defaultLidSize, defaultLineGap } from "./autoLinework"
-import type { LineRule } from "./autoLinework"
+import type { ControlCodes, LineRule } from "./autoLinework"
 
 export type MapCode = { key: string; name: string; colour: string; rule: LineRule }
-export type CodeMap = { fileName: string; codes: Record<string, MapCode>; unclear?: string[]; repeated?: string[] }
+export type CodeMap = { fileName: string; codes: Record<string, MapCode>; unclear?: string[]; repeated?: string[]; control?: ControlCodes }
 
 const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }
 const decode = (text: string) => text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, name: string) => {
@@ -24,9 +24,9 @@ export function mapCodeRule(name: string, breakline: string): LineRule {
   if (breakline.trim().toLowerCase() !== "line" || has(/\bCEN(TRE|TER)?$/) || layerName.test(text) && !lineWords.test(text)) return rule("points")
   if (has(/\b(\w*MH|MANHOLE)\b/)) return has(/CHAMBER/) ? rule("circle", 3) : rule("circle", defaultLidSize)
   if (has(/^PILE$/)) return rule("circle", 3)
-  if (has(/ANCHOR BLOCK/)) return rule("closed", 4)
-  if (has(/PIPE|CONDUIT|CABLE|OVERHEAD|DRAIN|WIRE|CULVERT|WATER MAIN|^COMMS (VODAFONE|VECTOR|CHORUS)$|SIGNAL/)) return rule("open", 50)
-  if (has(/KERB|CHANNEL|CROWN|BARRIER|GUARD RAIL|TRACK|BALLAST|BREAKLINE|WHITE LINE|YELLOW LINE|FENCE|GATE|\bWALL\b|WINGWALL|HEADWALL|BANK|CHANGE OF GRADE|STEP LINE|\bRIDGE/)) return rule("open")
+  if (has(/ANCHOR BLOCK|^COLUMN$|PENETRATION/)) return rule("closed", 4)
+  if (has(/PIPE|CONDUIT|CABLE|OVERHEAD|DRAIN|WIRE|CULVERT|WATER MAIN|^COMMS (VODAFONE|VDF|VECTOR|CHORUS)$|SIGNAL/)) return rule("open", 50)
+  if (has(/KERB|CHANNEL|CROWN|BARRIER|GUARD RAIL|TRACK|BALLAST|BREAKLINE|WHITE LINE|YELLOW LINE|PAINT LINE|FENCE|GATE|\b\w*WALL\b|BANK|CHANGE OF GRADE|STEPS? LINE|\bRIDGE/)) return rule("open")
   if (has(/\b(PIT|LID|GRATE|BOX|CABINET|TRANSFORMER|PLINTH|CHAMBER|GULLY TRAP|BLOCK)\b/)) return rule("closed", 4)
   return rule("auto")
 }

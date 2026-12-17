@@ -6,6 +6,7 @@ import { createPointDxf } from "../src/lib/pointDxf.ts"
 import { cadColour, parseMapFile } from "../src/lib/lineworkMapFile.ts"
 import { codeListTemplate, createSetup, parseCodeRows, readSetup } from "../src/lib/lineworkCodeList.ts"
 import { parsePointFileText } from "../src/lib/pointFile.ts"
+import { parseFxl } from "../src/lib/lineworkFxl.ts"
 
 let seed = 11
 const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
@@ -126,7 +127,25 @@ assert.equal(setup.map.codes.NEW.rule.shape, "points"); assert.equal(Object.keys
 for (const text of ["{}", "nope", '{"type":"surveytool-linework-setup","version":1,"codes":[{}]}']) assert.throws(() => readSetup(text, "x"), /setup file/)
 // Codes listed with a number are features of their own; other numbers still mean strings.
 const known = new Set(["KB", "KB1"]), numbered = [point("KB1", 0, 0, 1), point("KB2", 0, 5, 2)]
-assert.deepEqual(listLineCodes(numbered, false, known).map((c) => c.base), ["KB", "KB1"])
+assert.deepEqual(listLineCodes(numbered, { known }).map((c) => c.base), ["KB", "KB1"])
+// Trimble feature library, with start, end and close codes.
+const fxl = parseFxl(`<?xml version="1.0"?><FeatureCodingDefinitions><LayerDefinitions><LayerDefinition><Name>K &amp; C</Name><Color>FFFF0000</Color></LayerDefinition></LayerDefinitions>
+<ControlCodeDefinitions><ControlCodeDefinition Type="Start" Description="x" Code="ST" /><ControlCodeDefinition Type="End" Code="END" /><ControlCodeDefinition Type="Close" Code="CLOSE" /><ControlCodeDefinition Type="StartArc" Code="PC" /></ControlCodeDefinitions>
+<FeatureDefinitions><LineFeatureDefinition Code="RKL" Name=" KERB LIP" Color="FE000000" Layer="K &amp; C" /><LineFeatureDefinition Code="L" Name="SWMH LID" Color="FF0000FF" Layer="0"><Attributes/></LineFeatureDefinition><LineFeatureDefinition Code="P" Name="PAINT LINE WHITE" Color="FF000000" Layer="" /><PointFeatureDefinition Code="RPBC" Name="PAVEMENT BASECOURSE" Color="FFFFFFFF" Layer="" /><PolygonFeatureDefinition Code="LAWN" Name="LAWN" Color="FF00FF00" Layer="" /></FeatureDefinitions></FeatureCodingDefinitions>`, "x.fxl")
+assert.deepEqual(Object.values(fxl.codes).map((c) => `${c.key}:${c.name}:${c.rule.shape}:${c.colour}`), ["RKL:KERB LIP:open:1", "L:SWMH LID:circle:5", "P:PAINT LINE WHITE:open:7", "RPBC:PAVEMENT BASECOURSE:points:7", "LAWN:LAWN:closed:3"])
+assert.deepEqual(fxl.control, { start: ["ST"], end: ["END"], close: ["CLOSE"], other: ["PC"] }); assert.throws(() => parseFxl("<a/>", "x"), /feature library/)
+assert.deepEqual(readSetup(createSetup(fxl, {}, false, "base"), "s").map.control, fxl.control)
+const marked = (points, change) => buildLinework(points, rulesFor(points, change), { control: fxl.control })
+const join = (codes, xy) => marked(codes.map((c, i) => point(c, ...xy[i], i))).features
+// Two kerbs 5 m apart under one code stay separate because of ST and END.
+const apart = join(["RKL ST", "RKL", "RKL END", "RKL ST", "RKL", "RKL END"], [[0, 0], [10, 0], [20, 0], [20, 5], [10, 5], [0, 5]])
+assert.deepEqual(apart.map((l) => l.points), [[0, 1, 2], [3, 4, 5]]); assert.equal(apart[0].base, "RKL")
+assert.ok(join(["KB", "KB", "KB CLOSE"], [[0, 0], [10, 0], [10, 8]])[0].closed)
+const pads = join(["PAD ST", "PAD", "PAD", "PAD CLOSE", "PAD ST", "PAD", "PAD CLOSE"], [[0, 0], [5, 0], [5, 5], [0, 5], [7, 0], [9, 0], [9, 5]])
+assert.deepEqual(pads.map((l) => [l.points.length, l.closed]), [[4, true], [3, true]])
+// One start and one end do not force the pickup order.
+assert.deepEqual(join(["RKL1 ST", "RKL1 END", "RKL1"], [[0, 0], [20, 0], [10, 0]])[0].points, [0, 2, 1])
+assert.equal(buildLinework([point("RKL1 ST FP2 END", 0, 0, 0), point("RKL1", 9, 0, 1), point("FP2", 0, 9, 2)], {}, { multiple: true, control: fxl.control }).features.length, 2)
 // DXF structure: every polyline is closed off and circles keep their size.
 const settings = { includePoint: true, includePointId: true, includeElevation: false, includeCode: false, layerByCode: true, textHeight: .25 }
 const v = (e, n, z) => ({ easting: e, northing: n, elevation: z }), linework = [{ kind: "polyline", layer: "FP", closed: true, vertices: [v(0, 0, 1), v(5, 0, 2), v(5, 2, 3)] }, { kind: "circle", layer: "MH", centre: v(1, 1, 4), radius: .3 }]

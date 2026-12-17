@@ -10,6 +10,9 @@ export type LineRectangle = { kind: "rectangle"; base: string; key: string; poin
 export type LineFeature = LineString | LineCircle | LineRectangle
 export type LineIssue = { key: string; pointIds: string[]; message: string }
 export type LineEdit = { type: "cut" | "join"; key: string; a: number; b: number }
+/** Field codes that start, end or close a line. `other` holds ones this tool only ignores. */
+export type ControlCodes = { start: string[]; end: string[]; close: string[]; other: string[] }
+export type LineCodeOptions = { multiple?: boolean; known?: ReadonlySet<string>; control?: ControlCodes }
 export type LineCode = { base: string; strings: string[]; count: number }
 
 export const defaultLineGap = 25
@@ -26,10 +29,19 @@ export function splitLineCode(code: string, known?: ReadonlySet<string>) {
   return { key, base: match ? match[1] : key }
 }
 
-export function pointLineCodes(code: string, multiple: boolean, known?: ReadonlySet<string>) {
-  const parts = multiple ? code.trim().split(/\s+/) : [code]
+export function pointLineCodes(code: string, { multiple, known, control }: LineCodeOptions = {}) {
+  type Mark = keyof ControlCodes
+  const found: { text: string; marks: Mark[] }[] = [], early: Mark[] = []
+  for (const token of code.trim().split(/\s+/)) {
+    const word = token.toUpperCase()
+    const mark = control && !known?.has(word) ? (Object.keys(control) as Mark[]).find((kind) => control[kind].includes(word)) : undefined
+    const last = found[found.length - 1]
+    if (mark) (last?.marks ?? early).push(mark)
+    else if (last && !multiple) last.text += ` ${token}`
+    else found.push({ text: token, marks: found.length ? [] : early })
+  }
   const seen = new Set<string>()
-  return parts.map((part) => splitLineCode(part, known)).filter(({ key }) => key && !seen.has(key) && Boolean(seen.add(key)))
+  return found.map(({ text, marks }) => ({ ...splitLineCode(text, known), marks })).filter(({ key }) => key && !seen.has(key) && Boolean(seen.add(key)))
 }
 
 export function defaultLineRule(base: string): LineRule {
@@ -38,9 +50,9 @@ export function defaultLineRule(base: string): LineRule {
   return { shape: "auto", gap: defaultLineGap, order: "shortest" }
 }
 
-export function listLineCodes(points: LinePoint[], multiple = false, known?: ReadonlySet<string>): LineCode[] {
+export function listLineCodes(points: LinePoint[], options: LineCodeOptions = {}): LineCode[] {
   const found = new Map<string, { strings: Set<string>; count: number }>()
-  for (const point of points) for (const { base, key } of pointLineCodes(point.code, multiple, known)) {
+  for (const point of points) for (const { base, key } of pointLineCodes(point.code, options)) {
     const entry = found.get(base) ?? { strings: new Set<string>(), count: 0 }
     entry.strings.add(key); entry.count++; found.set(base, entry)
   }
@@ -344,18 +356,19 @@ function traceEdges(edges: [number, number][]) {
   return lines
 }
 
-export function buildLinework(points: LinePoint[], rules: LineRules, options: { multiple?: boolean; known?: ReadonlySet<string>; edits?: LineEdit[] } = {}) {
+export function buildLinework(points: LinePoint[], rules: LineRules, options: LineCodeOptions & { edits?: LineEdit[] } = {}) {
   const features: LineFeature[] = [], issues: LineIssue[] = []
-  const strings = new Map<string, { base: string; members: number[] }>()
+  type Group = { base: string; members: number[]; marks: Map<number, string[]> }
+  const strings = new Map<string, Group>()
   points.forEach((point, index) => {
-    for (const { base, key } of pointLineCodes(point.code, Boolean(options.multiple), options.known)) {
-      const entry = strings.get(key) ?? { base, members: [] }
-      entry.members.push(index); strings.set(key, entry)
+    for (const { base, key, marks } of pointLineCodes(point.code, options)) {
+      const entry: Group = strings.get(key) ?? { base, members: [], marks: new Map() }
+      entry.members.push(index); if (marks.length) entry.marks.set(index, marks); strings.set(key, entry)
     }
   })
   const edges = new Map<string, [number, number][]>()
-  for (const [key, { base, members }] of strings) {
-    const rule = rules[base] ?? defaultLineRule(base)
+  for (const [key, { base, members, marks }] of strings) {
+    let rule = rules[base] ?? defaultLineRule(base)
     if (rule.shape === "points") continue
     const report = (group: number[], message: string) => issues.push({ key, pointIds: group.map((i) => points[i].id), message })
     // Repeat shots of one position would create zero-length lines.
@@ -373,6 +386,24 @@ export function buildLinework(points: LinePoint[], rules: LineRules, options: { 
     const list: [number, number][] = edges.get(key) ?? []
     edges.set(key, list)
 
+    const count = (mark: string) => [...marks.values()].filter((all) => all.includes(mark)).length
+    if (rule.shape !== "circle" && rule.shape !== "rectangle") {
+      // Several starts or ends mean several lines under one code. Only the pickup order says which shot belongs to which.
+      if (count("start") > 1 || count("end") > 1 || count("close") > 1 || marks.size && rule.order === "surveyed") {
+        let line: number[] = []
+        for (const i of members) {
+          const here = marks.get(i) ?? []
+          if (here.includes("start")) line = []
+          if (line.length) list.push([line[line.length - 1], i])
+          line.push(i)
+          if (here.includes("close") && line.length >= 3) list.push([i, line[0]])
+          if (here.includes("close") || here.includes("end")) line = []
+        }
+        continue
+      }
+      if (count("close")) rule = { ...rule, shape: "closed" }
+      else if (marks.size && rule.shape === "auto") rule = { ...rule, shape: "open" }
+    }
     if (rule.order === "surveyed" && rule.shape !== "circle" && rule.shape !== "rectangle" || unique.length > orderLimit && (rule.shape === "auto" || rule.shape === "open" || rule.shape === "closed")) {
       let start = 0
       for (let i = 1; i <= unique.length; i++) {

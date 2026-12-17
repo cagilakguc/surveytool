@@ -12,6 +12,7 @@ import type { DxfLinework } from "../lib/pointDxf"
 import { guessLineColumns, readLinePoints } from "../lib/lineworkFile"
 import type { LineColumns } from "../lib/lineworkFile"
 import { codeListTemplate, createSetup, parseCodeRows, readSetup } from "../lib/lineworkCodeList"
+import { parseFxl } from "../lib/lineworkFxl"
 import { cadColour, parseMapFile } from "../lib/lineworkMapFile"
 import type { CodeMap } from "../lib/lineworkMapFile"
 import { parsePointFileText } from "../lib/pointFile"
@@ -55,10 +56,10 @@ export default function AutoLinework() {
   const [layers, setLayers] = useState<"base" | "string">("base"), [flat, setFlat] = useState(false), [withPoints, setWithPoints] = useState(true), [withIds, setWithIds] = useState(true)
   const worker = useRef<Worker | null>(null), request = useRef(0), sent = useRef<LinePoint[] | null>(null)
 
-  const known = useMemo(() => new Set(Object.keys(map?.codes ?? {})), [map])
+  const codeOptions = useMemo(() => ({ multiple, known: new Set(Object.keys(map?.codes ?? {})), control: map?.control }), [map, multiple])
   const loaded = useMemo(() => fixed ?? (table ? readLinePoints(table.rows, table.header, table.columns) : null), [fixed, table])
   const points = loaded?.points ?? null
-  const codes = useMemo(() => points ? listLineCodes(points, multiple, known) : [], [points, multiple, known])
+  const codes = useMemo(() => points ? listLineCodes(points, codeOptions) : [], [points, codeOptions])
   const rules = useMemo<LineRules>(() => Object.fromEntries(codes.map(({ base }) => [base, custom[base] ?? map?.codes[base]?.rule ?? defaultLineRule(base)])), [codes, custom, map])
   const bases = useMemo(() => codes.map(({ base }) => base), [codes])
 
@@ -73,9 +74,9 @@ export default function AutoLinework() {
       else setDrawn({ points, ...data.result })
     }
     worker.current.onerror = () => setError("The lines could not be drawn.")
-    worker.current.postMessage({ id, rules, multiple, known, edits, points: sent.current === points ? undefined : points })
+    worker.current.postMessage({ id, rules, ...codeOptions, edits, points: sent.current === points ? undefined : points })
     sent.current = points
-  }, [points, rules, multiple, known, edits])
+  }, [points, rules, codeOptions, edits])
   const current = drawn && drawn.points === points ? drawn : null
 
   function reset(name: string) { setFileName(name); setError(""); setTable(null); setFixed(null); setEdits([]); setDrawn(null) }
@@ -103,7 +104,9 @@ export default function AutoLinework() {
     setCustom(all)
     store(rulesKey, all)
   }
-  function applyCodes(next: CodeMap, replaceAll: boolean) {
+  function applyCodes(list: CodeMap, replaceAll: boolean) {
+    // Only FXL files define start, end and close codes, so a map file opened later keeps them.
+    const next = { ...list, control: list.control ?? (replaceAll ? undefined : map?.control) }
     // The new list takes over for its own codes; choices for other codes stay.
     const kept = replaceAll ? {} : Object.fromEntries(Object.entries(custom).filter(([base]) => !Object.hasOwn(next.codes, base)))
     setMap(next); setCustom(kept); setEdits([]); setSearch(""); store(mapKey, next); store(rulesKey, kept)
@@ -113,12 +116,12 @@ export default function AutoLinework() {
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error("Choose a file smaller than 20 MB.")
       const buffer = await file.arrayBuffer(), bytes = new Uint8Array(buffer)
-      if (/\.fxl$/i.test(file.name)) throw new Error("Trimble FXL files cannot be read yet. Use a 12d map file, CSV or Excel list for now.")
       if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error("This is an old .xls file. Save it as .xlsx or CSV and try again.")
       if (bytes[0] === 0x50 && bytes[1] === 0x4b) { applyCodes(parseCodeRows(await readXlsxRows(buffer), file.name), false); return }
       const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : "utf-8"
       const text = new TextDecoder(encoding).decode(bytes).trim()
       if (text.startsWith("{")) { const setup = readSetup(text, file.name); applyCodes(setup.map, true); setMultiple(setup.multiple); setLayers(setup.layers) }
+      else if (/\.fxl$/i.test(file.name) || /<FeatureCodingDefinitions\b/.test(text.slice(0, 5000))) applyCodes(parseFxl(text, file.name), false)
       else if (text.startsWith("<") || /\.mapfile$/i.test(file.name)) applyCodes(parseMapFile(text, file.name), false)
       else if (!text) throw new Error("This file is empty.")
       else applyCodes(parseCodeRows(parsePointFileText(text).rows, file.name), false)
@@ -141,7 +144,7 @@ export default function AutoLinework() {
       if (colour) for (const name of layers === "base" ? [base] : strings) layerColours[name] = colour
     }
     const content = createPointDxf(current.points.map((point, i) => {
-      const first = pointLineCodes(point.code, multiple, known)[0]
+      const first = pointLineCodes(point.code, codeOptions)[0]
       return { rowNumber: i + 1, pointId: point.id, easting: point.easting, northing: point.northing, elevation: point.elevation, code: point.code, valid: true, layer: first && (layers === "base" ? first.base : first.key) }
     }), { includePoint: withPoints, includePointId: withIds, includeElevation: false, includeCode: false, layerByCode: true, textHeight: .25 }, { flatten: flat, linework, layerColours })
     const name = fileName.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 100) || "survey"
@@ -166,10 +169,12 @@ export default function AutoLinework() {
           <button type="button" onClick={() => downloadReportBlob(codeListTemplate, "text/csv;charset=utf-8", "code-list-template.csv")} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 text-sm font-semibold text-slate-300"><Download size={18} />{tr("Download template")}</button>
           {(map || Object.keys(custom).length > 0) && <button type="button" onClick={saveSetup} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 text-sm font-semibold text-slate-300"><Save size={18} />{tr("Save setup to share")}</button>}
         </div>
-        <p className="mt-3 text-sm text-slate-400">{tr("12d map file (XML), Excel (.xlsx), CSV, or a saved setup file.")}</p>
+        <p className="mt-3 text-sm text-slate-400">{tr("Trimble FXL, 12d map file (XML), Excel (.xlsx), CSV, or a saved setup file.")}</p>
         {codeError && <p role="alert" className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm leading-6 text-amber-200">{tr(codeError)}</p>}
         {map && <>
           <p role="status" className="mt-4 break-words text-sm text-cyan-200">{map.fileName} · {Object.keys(map.codes).length} {tr("codes")} <button type="button" onClick={() => { setMap(null); setEdits([]); store(mapKey, null) }} className="ml-2 text-slate-400 underline">{tr("Remove")}</button></p>
+          {map.control && map.control.start.length + map.control.end.length + map.control.close.length > 0 && <p className="mt-2 break-words text-sm text-slate-300">{tr("Field codes used for lines:")} {([["start", "start"], ["end", "end"], ["close", "close"]] as const).filter(([kind]) => map.control![kind].length).map(([kind, label]) => `${map.control![kind].join(", ")} = ${tr(label)}`).join(" · ")}</p>}
+          {map.control && map.control.other.length > 0 && <p className="mt-2 break-words text-sm text-amber-200">{tr("These field codes are ignored for now:")} {map.control.other.join(", ")}</p>}
           {map.unclear && map.unclear.length > 0 && <p className="mt-2 break-words text-sm text-amber-200">{tr("The Draw column was not understood for these codes, so check them:")} {map.unclear.slice(0, 20).join(", ")}{map.unclear.length > 20 ? "…" : ""}</p>}
           {map.repeated && map.repeated.length > 0 && <p className="mt-2 break-words text-sm text-amber-200">{tr("These codes are listed more than once. The first one is used:")} {map.repeated.slice(0, 20).join(", ")}{map.repeated.length > 20 ? "…" : ""}</p>}
           <details className="mt-4 rounded-xl border border-white/10 p-4"><summary className="cursor-pointer text-sm font-semibold text-slate-200">{tr("Check the codes")}</summary>
@@ -201,7 +206,7 @@ export default function AutoLinework() {
         <section className={card}><h2 className="text-xl font-semibold">{tr("4. Check and fix the lines")}</h2>
           {current ? <><p className="mt-2 text-sm text-slate-300">{count("line")} {tr("lines")} · {count("circle")} {tr("circles")} · {count("rectangle")} {tr("rectangles")}</p>
             {codes.length > 0 && Object.values(rules).every((rule) => rule.shape === "points") && <p className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-200">{tr("Every code in this file is set to points only, so no lines are drawn. Change Draw as above if you want lines.")}</p>}
-            <LineworkPreview points={current.points} features={current.features} bases={bases} edits={edits} onEdits={setEdits} keyOf={(index) => pointLineCodes(current.points[index].code, multiple, known)[0]?.key ?? splitLineCode("JOINED").key} />
+            <LineworkPreview points={current.points} features={current.features} bases={bases} edits={edits} onEdits={setEdits} keyOf={(index) => pointLineCodes(current.points[index].code, codeOptions)[0]?.key ?? splitLineCode("JOINED").key} />
             {current.issues.length > 0 && <details open className="mt-4 rounded-xl border border-amber-400/20 p-4 text-sm"><summary className="cursor-pointer text-amber-200">{current.issues.length} {tr("to check")}</summary><ul className="mt-3 max-h-60 space-y-2 overflow-y-auto text-slate-300">{current.issues.slice(0, 100).map((issue, i) => <li key={i} className="break-words"><b>{issue.key}</b> {issue.pointIds.slice(0, 8).join(", ")}{issue.pointIds.length > 8 ? "…" : ""}: {tr(issue.message)}</li>)}</ul></details>}</> : <p role="status" className="mt-4 text-cyan-200">{tr("Drawing lines…")}</p>}
         </section>
         <section className={card}><h2 className="text-xl font-semibold">{tr("5. Download the drawing")}</h2>

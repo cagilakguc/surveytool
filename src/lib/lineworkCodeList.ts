@@ -1,5 +1,5 @@
 import { defaultLineGap, defaultLineRule } from "./autoLinework"
-import type { LineRule, LineRules, LineShape } from "./autoLinework"
+import type { ControlCodes, LineRule, LineRules, LineShape } from "./autoLinework"
 import { isPointFeature, mapCodeRule } from "./lineworkMapFile"
 import type { CodeMap, MapCode } from "./lineworkMapFile"
 
@@ -47,12 +47,12 @@ const setupType = "surveytool-linework-setup"
 export function createSetup(map: CodeMap | null, custom: LineRules, multiple: boolean, layers: "base" | "string") {
   const keys = [...new Set([...Object.keys(map?.codes ?? {}), ...Object.keys(custom)])].sort()
   const codes = keys.map((key) => { const rule = custom[key] ?? map!.codes[key].rule; return { code: key, name: map?.codes[key]?.name ?? key, colour: map?.codes[key]?.colour ?? "", draw: shapeWord[rule.shape], gap: rule.gap, order: rule.order } })
-  return JSON.stringify({ type: setupType, version: 1, multiple, layers, codes }, null, 1)
+  return JSON.stringify({ type: setupType, version: 1, multiple, layers, control: map?.control, codes }, null, 1)
 }
 
 export function readSetup(text: string, fileName: string): LineworkSetup {
   const bad = () => new Error("This is not a SurveyTool linework setup file.")
-  let value: { type?: unknown; version?: unknown; multiple?: unknown; layers?: unknown; codes?: unknown }
+  let value: { type?: unknown; version?: unknown; multiple?: unknown; layers?: unknown; codes?: unknown; control?: unknown }
   try { value = JSON.parse(text) } catch { throw bad() }
   if (value?.type !== setupType || value.version !== 1 || !Array.isArray(value.codes)) throw bad()
   const codes: Record<string, MapCode> = {}
@@ -64,5 +64,8 @@ export function readSetup(text: string, fileName: string): LineworkSetup {
     codes[key] = { key, name: typeof item.name === "string" && item.name ? item.name : key, colour: typeof item.colour === "string" ? item.colour : "", rule: { shape, gap, order } }
   }
   if (!Object.keys(codes).length) throw bad()
-  return { map: { fileName, codes }, multiple: value.multiple === true, layers: value.layers === "string" ? "string" : "base" }
+  const marks = value.control as Record<string, unknown> | undefined
+  const words = (kind: string) => Array.isArray(marks?.[kind]) ? (marks[kind] as unknown[]).filter((word): word is string => typeof word === "string" && word !== "") : []
+  const control: ControlCodes | undefined = marks && typeof marks === "object" ? { start: words("start"), end: words("end"), close: words("close"), other: words("other") } : undefined
+  return { map: { fileName, codes, control }, multiple: value.multiple === true, layers: value.layers === "string" ? "string" : "base" }
 }

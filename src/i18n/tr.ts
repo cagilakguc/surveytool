@@ -1256,7 +1256,6 @@ export const turkish: Readonly<Record<string, string>> = {
   "Code list file": "Kod listesi dosyası",
   "Download template": "Şablonu indir",
   "Save setup to share": "Paylaşmak için ayarları kaydet",
-  "12d map file (XML), Excel (.xlsx), CSV, or a saved setup file.": "12d harita dosyası (XML), Excel (.xlsx), CSV veya kayıtlı ayar dosyası.",
   "The Draw column was not understood for these codes, so check them:": "Bu kodların çizim sütunu anlaşılamadı, kontrol edin:",
   "These codes are listed more than once. The first one is used:": "Bu kodlar birden fazla kez yazılmış. İlki kullanıldı:",
   "Check the codes": "Kodları kontrol edin",
@@ -1270,7 +1269,12 @@ export const turkish: Readonly<Record<string, string>> = {
   "This is not a SurveyTool linework setup file.": "Bu bir SurveyTool çizim ayar dosyası değil.",
   "This file is empty.": "Dosya boş.",
   "This is an old .xls file. Save it as .xlsx or CSV and try again.": "Bu eski bir .xls dosyası. .xlsx veya CSV olarak kaydedip tekrar deneyin.",
-  "Trimble FXL files cannot be read yet. Use a 12d map file, CSV or Excel list for now.": "Trimble FXL dosyaları henüz okunamıyor. Şimdilik 12d harita dosyası, CSV veya Excel listesi kullanın.",
   "This Excel file could not be read. Save it as .xlsx or CSV and try again.": "Excel dosyası okunamadı. .xlsx veya CSV olarak kaydedip tekrar deneyin.",
-  "These look like surface levels, so they are left as points. Choose Line if they should be joined.": "Bunlar yüzey kotlarına benziyor, nokta olarak bırakıldı. Birleştirilmeleri gerekiyorsa Çizgi seçin."
+  "These look like surface levels, so they are left as points. Choose Line if they should be joined.": "Bunlar yüzey kotlarına benziyor, nokta olarak bırakıldı. Birleştirilmeleri gerekiyorsa Çizgi seçin.",
+  "Trimble FXL, 12d map file (XML), Excel (.xlsx), CSV, or a saved setup file.": "Trimble FXL, 12d harita dosyası (XML), Excel (.xlsx), CSV veya kayıtlı ayar dosyası.",
+  "Field codes used for lines:": "Çizgi için arazi kodları:",
+  "These field codes are ignored for now:": "Bu arazi kodları şimdilik yok sayılıyor:",
+  "close": "kapat",
+  "This is not a Trimble feature library (FXL) that can be read.": "Bu okunabilir bir Trimble detay kütüphanesi (FXL) değil.",
+  "No codes were found in this feature library.": "Bu detay kütüphanesinde kod bulunamadı."
 }
