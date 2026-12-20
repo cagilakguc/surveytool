@@ -53,7 +53,7 @@ export default function Hero() {
         {turkish ? "18 örnek noktayla LandXML kot kontrolünü dene" : "Try a LandXML level check with 18 sample points"} <span aria-hidden="true">→</span>
       </Link>
       <Link to="/linework-demo" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-cyan-200 underline-offset-4 hover:underline">
-        {turkish ? "Arazi kodlarının otomatik çizime dönüşmesini izle" : "Watch survey codes turn into linework"} <span aria-hidden="true">→</span>
+        {turkish ? "Otomatik Çizim nasıl çalışır, örnek demoyu izle" : "See how Auto Linework works in a sample demo"} <span aria-hidden="true">→</span>
       </Link>
     </section>
   )

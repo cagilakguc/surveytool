@@ -36,3 +36,6 @@ export function shuffleShots(points: LinePoint[], seed: number) {
 }
 
 export const drawDemo = (points: LinePoint[]) => buildLinework(points, demoRules).features
+
+/** The joins between different strings, which the tool asks the user to check. */
+export const demoJoins = (points: LinePoint[]) => buildLinework(points, demoRules).issues.map((issue) => issue.pointIds.map((id) => points.find((p) => p.id === id)!))

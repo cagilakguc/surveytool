@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { demoShots, drawDemo, shuffleShots } from "../src/lib/lineworkDemo.ts"
+import { demoJoins, demoShots, drawDemo, shuffleShots } from "../src/lib/lineworkDemo.ts"
 import { parseArchive } from "../src/lib/lineworkArchive.ts"
 import { buildLinework, defaultLineRule, exampleLinePoints, fitCircle, listLineCodes, shortestOrder, splitLineCode } from "../src/lib/autoLinework.ts"
 
@@ -179,7 +179,7 @@ const street = demoShots(), outline = (shots) => drawDemo(shots).flatMap((f) => 
   const ids = f.points.map((i) => shots[i].id)
   return f.kind === "line" ? [...ids.slice(1).map((id, i) => [ids[i], id]), ...(f.closed ? [[ids.at(-1), ids[0]]] : [])].map((pair) => pair.sort().join("-")) : [f.kind + ids.sort()]
 }).sort()
-assert.equal(drawDemo(street).length, 9)
+assert.equal(drawDemo(street).length, 9); assert.deepEqual(demoJoins(street).map((pair) => pair.map((p) => p.code).sort().join()), ["FP,FP1", "FP,FP1", "DUCT1,DUCT2", "DUCT2,DUCT3"])
 // The tactile corner shot twice may use either shot.
 const twice = street.filter((p) => p.code === "TP").map((p) => p.id), steady = (list) => list.map((name) => name.replaceAll(twice[4], twice[0]).split("-").sort().join("-")).sort()
 for (let seed = 2; seed < 202; seed++) assert.deepEqual(steady(outline(shuffleShots(street, seed))), steady(outline(street)), `demo order ${seed}`)
