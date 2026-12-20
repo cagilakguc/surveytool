@@ -15,6 +15,7 @@ export const turkish: Readonly<Record<string, string>> = {
   "SurveyTool.io · Online tools for modern surveyors": "SurveyTool.io · Haritacılar için çevrimiçi araçlar",
   "Surveying tools that work straight from your browser.": "Haritacılık araçları doğrudan tarayıcınızda.",
   "Create DXFs, inspect LandXML files, compare surfaces, calculate volumes and generate reports without installing heavy software.": "Program kurmadan DXF oluşturun, LandXML dosyalarını inceleyin, yüzeyleri karşılaştırın, hacim hesaplayın ve rapor hazırlayın.",
+  "Create a free account": "Ücretsiz hesap oluştur",
   "Start with CSV / TXT to DXF": "CSV / TXT’yi DXF’e dönüştür",
   "Get the SurveyTool App": "SurveyTool’u yükle",
   "View Tools": "Araçları keşfet",
