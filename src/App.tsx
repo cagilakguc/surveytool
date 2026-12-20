@@ -1,3 +1,4 @@
+import LineworkGate from "./components/LineworkGate"
 import { useTranslation } from "./i18n/language"
 import { BrowserRouter, Routes, Route } from "react-router-dom"
 import { lazy, Suspense } from "react"
@@ -54,7 +55,7 @@ function App() {
           <Routes>
             <Route path="/tools/observation-plan" element={<ProGate tool={tr("Observation Plan")}><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">{tr("Loading observation plan…")}</p>}><ObservationPlan /></Suspense></ProGate>} />
             <Route path="/tools/jxl-to-dxf" element={<ProGate tool={tr("JobXML to DXF")}><Suspense fallback={<p role="status" className="p-12 text-cyan-200">{tr("Loading JobXML converter…")}</p>}><JobXmlToDxf /></Suspense></ProGate>} />
-            <Route path="/tools/auto-linework" element={<ProGate tool={tr("Auto Linework")}><Suspense fallback={<p role="status" className="p-12 text-cyan-200">{tr("Loading auto linework…")}</p>}><AutoLinework /></Suspense></ProGate>} />
+            <Route path="/tools/auto-linework" element={<LineworkGate><Suspense fallback={<p role="status" className="p-12 text-cyan-200">{tr("Loading auto linework…")}</p>}><AutoLinework /></Suspense></LineworkGate>} />
             <Route path="/tools/dbx-to-dxf" element={<ProGate tool={tr("Leica DBX to DXF")}><Suspense fallback={<p role="status" className="p-12 text-cyan-200">{tr("Loading Leica DBX converter…")}</p>}><DbxToDxf /></Suspense></ProGate>} />
             <Route path="/tools/contours-to-terrain" element={<ProGate tool={tr("Contours to Terrain")}><Suspense fallback={<p role="status" className="p-12 text-cyan-200">{tr("Loading terrain builder…")}</p>}><ContourTerrain /></Suspense></ProGate>} />
             <Route path="/tools/as-built-check" element={<ProGate tool={tr("As-Built Check")}><Suspense fallback={<p className="p-12">{tr("Loading design check…")}</p>}><AsBuiltCheck /></Suspense></ProGate>} />
