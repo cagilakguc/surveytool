@@ -11,6 +11,8 @@ import { accountLink, emailRedirectTo, isSignup, returnPath } from "../lib/accou
 import type { AccountMode } from "../lib/accountLinks"
 
 const unavailable = "Account services are temporarily unavailable. Please try again later."
+const deliveryBlocked = "We can't send a confirmation email to this address right now. If the address is correct, contact support."
+const emailLimit = "The email sending limit has been reached. Please try again later."
 const linkStyle = "mt-3 block rounded-lg py-2 text-center text-sm font-semibold text-cyan-200 underline underline-offset-4 hover:text-white"
 
 export default function Auth() {
@@ -93,7 +95,12 @@ function AccountForm({ mode, configured }: { mode: AccountMode; configured: bool
       const error = result.error
       if (error) {
         setSent(false)
-        if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+        if (error.code === "email_address_not_authorized" || /email address not authorized/i.test(error.message)) {
+          setMessage(deliveryBlocked)
+        } else if (error.code === "over_email_send_rate_limit" || /email rate limit exceeded/i.test(error.message)) {
+          setMessage(emailLimit)
+          setCooldown(60)
+        } else if (error.status === 429) {
           setMessage("Too many attempts. Please wait before trying again.")
           setCooldown(60)
         } else if (error.code === "email_not_confirmed" || error.message === "Email not confirmed") {
@@ -115,7 +122,8 @@ function AccountForm({ mode, configured }: { mode: AccountMode; configured: bool
   }
 
   const notice = <div role="status" className="mt-6 rounded-xl border border-cyan-400/30 bg-cyan-400/5 p-4 text-sm leading-6 text-cyan-100">
-    <p>{resend ? tr("If your account still needs confirmation, check your inbox for a new link.") : tr("Check your email to confirm your account.")}</p>
+    <p>{tr("Already confirmed? Sign in below. You don't need a new email.")}</p>
+    <p className="mt-2">{tr("If your account still needs confirmation, check your inbox for a new link.")}</p>
     <p>{tr("Use only the latest email. Check your spam folder too.")}</p>
     {signup && <button type="button" className="mt-3 cursor-pointer underline" onClick={() => setSent(false)}>{tr("Change email address")}</button>}
   </div>
@@ -139,7 +147,9 @@ function AccountForm({ mode, configured }: { mode: AccountMode; configured: bool
         className="mt-2 w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-base outline-none focus:border-cyan-400" />
     </label>}
     {signup && <p className="-mt-3 text-xs text-slate-400" id="password-help">{tr("Use at least 8 characters.")}</p>}
-    {message && <p role="alert" className="text-sm text-amber-200">{tr(message)}</p>}
+    {message && <p role="alert" className="text-sm text-amber-200">{tr(message)}
+      {(message === deliveryBlocked || message === emailLimit) && <Link to="/help" className="mt-2 block font-semibold underline">{tr("Help & Feedback")}</Link>}
+    </p>}
     {sent && notice}
     {signup && <p className="text-xs leading-5 text-slate-400">
       {tr("By creating an account you agree to the")} <Link to="/terms" className="underline hover:text-white">{tr("Terms")}</Link> {tr("and")} <Link to="/privacy" className="underline hover:text-white">{tr("Privacy Policy")}</Link>.
