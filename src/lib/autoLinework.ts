@@ -1,7 +1,9 @@
 /** Turns coded survey points, in any order, into strings, outlines, circles and rectangles. */
 export type LinePoint = { id: string; easting: number; northing: number; elevation: number | null; code: string }
 export type LineShape = "auto" | "open" | "closed" | "circle" | "rectangle" | "points"
-export type LineRule = { shape: LineShape; /** Largest distance between neighbouring shots, in metres. */ gap: number; order: "shortest" | "surveyed" }
+export type LineRule = { shape: LineShape; /** Largest distance between neighbouring shots, in metres. */ gap: number; order: "shortest" | "surveyed"; /** How numbered strings of one feature, such as DUCT2 and DUCT3, link up. */ pieces?: LinePieces }
+/** join: one run picked up in parts. outline: edges that meet around one area. */
+export type LinePieces = "join" | "outline" | "separate"
 export type LineRules = Record<string, LineRule>
 export type Vertex = { easting: number; northing: number; elevation: number | null }
 export type LineString = { kind: "line"; base: string; key: string; points: number[]; closed: boolean }
@@ -48,6 +50,12 @@ export function defaultLineRule(base: string): LineRule {
   if (/MH|MANHOLE|LID/.test(base)) return { shape: "circle", gap: defaultLidSize, order: "shortest" }
   if (/^(GL|NS|SPOT|SPT|LVL|LEVEL|CTRL|CONTROL|CP|BM|STN|PEG|TREE)$/.test(base)) return { shape: "points", gap: defaultLineGap, order: "shortest" }
   return { shape: "auto", gap: defaultLineGap, order: "shortest" }
+}
+
+/** Used when the code list does not say. */
+export function defaultPieces(text: string): LinePieces {
+  if (/PIPE|CONDUIT|CABLE|DUCT|WATER MAIN|^U\w+CON$/.test(text)) return "join"
+  return /FOOTPATH|DRIVEWAY|\bPATH\b|^R?E?FP$/.test(text) ? "outline" : "separate"
 }
 
 export function listLineCodes(points: LinePoint[], options: LineCodeOptions = {}): LineCode[] {
@@ -325,6 +333,15 @@ function fitRectangle(xy: XY[]): XY[] | null {
   return best
 }
 
+const pathLength = (path: XY[], closed: boolean) => path.reduce((s, p, i) => s + (i ? distance(path[i - 1], p) : closed ? distance(path[path.length - 1], p) : 0), 0)
+
+/** The pickup order shows small jogs that the shortest order cuts across. Use it when it is as tidy. */
+function tidyPickup(xy: XY[], order: number[], closed: boolean) {
+  const best = order.map((i) => xy[i])
+  const picked = pathLength(xy, closed), shortest = pathLength(best, closed)
+  return picked <= shortest + 1e-6 || picked <= shortest * 1.05 && turning(xy, closed) <= turning(best, closed) + 0.2
+}
+
 const edgeName = (a: number, b: number) => a < b ? `${a}-${b}` : `${b}-${a}`
 
 /** Follows edges into the longest possible lines. */
@@ -366,7 +383,7 @@ export function buildLinework(points: LinePoint[], rules: LineRules, options: Li
       entry.members.push(index); if (marks.length) entry.marks.set(index, marks); strings.set(key, entry)
     }
   })
-  const edges = new Map<string, [number, number][]>()
+  const edges = new Map<string, [number, number][]>(), guessed = new Map<string, [number, number]>()
   for (const [key, { base, members, marks }] of strings) {
     let rule = rules[base] ?? defaultLineRule(base)
     if (rule.shape === "points") continue
@@ -374,7 +391,10 @@ export function buildLinework(points: LinePoint[], rules: LineRules, options: Li
     // Repeat shots of one position would create zero-length lines.
     const unique: number[] = []
     const seen = new Set<string>()
-    for (const i of members) { const spot = `${points[i].easting.toFixed(3)},${points[i].northing.toFixed(3)}`; if (!seen.has(spot)) { seen.add(spot); unique.push(i) } }
+    const same = (a: number, b: number) => Math.hypot(points[a].easting - points[b].easting, points[a].northing - points[b].northing) <= 0.01 && Math.abs((points[a].elevation ?? 0) - (points[b].elevation ?? 0)) <= 0.03
+    for (const i of members) { if (members.length <= orderLimit && unique.some((u) => same(u, i))) continue; const spot = `${points[i].easting.toFixed(3)},${points[i].northing.toFixed(3)}`; if (!seen.has(spot)) { seen.add(spot); unique.push(i) } }
+    // Going back to the first shot closes the shape.
+    if (rule.shape === "auto" && unique.length >= 3 && unique.length < members.length && same(members[0], members[members.length - 1])) rule = { ...rule, shape: "closed" }
     // Work near zero so large grid coordinates keep their precision.
     const originX = points[unique[0]].easting, originY = points[unique[0]].northing
     const all = unique.map((i) => ({ x: points[i].easting - originX, y: points[i].northing - originY }))
@@ -448,12 +468,17 @@ export function buildLinework(points: LinePoint[], rules: LineRules, options: Li
         const open = rule.shape === "closed" && group.length >= 3 ? [] : shortestOrder(xy, false)
         const loop = rule.shape === "open" || group.length < 3 ? [] : outlineOrder(xy)
         const closed = group.length >= 3 && (rule.shape === "closed" || rule.shape === "auto" && looksClosed(xy, open, loop))
-        const order = closed ? loop : open
+        const best = closed ? loop : open, order = tidyPickup(xy, best, closed) ? xy.map((_, i) => i) : best
         for (let i = 1; i < order.length; i++) list.push([group[order[i - 1]], group[order[i]]])
-        if (closed) list.push([group[order[order.length - 1]], group[order[0]]])
+        if (closed) {
+          list.push([group[order[order.length - 1]], group[order[0]]])
+          // A guessed outline is opened again at its longest side when it turns out to be part of a bigger one.
+          if (rule.shape === "auto") { let widest = 0; for (let i = 1; i < order.length; i++) { const side = (k: number) => distance(xy[order[(k + order.length - 1) % order.length]], xy[order[k]]); if (side(i) > side(widest)) widest = i } guessed.set(key, [group[order[(widest + order.length - 1) % order.length]], group[order[widest]]]) }
+        }
       }
     }
   }
+  linkPieces()
   for (const edit of options.edits ?? []) {
     const list = edges.get(edit.key) ?? []
     const kept = list.filter(([a, b]) => edgeName(a, b) !== edgeName(edit.a, edit.b))
@@ -462,6 +487,55 @@ export function buildLinework(points: LinePoint[], rules: LineRules, options: Li
   }
   for (const [key, list] of edges) for (const line of traceEdges(list)) features.push({ kind: "line", base: strings.get(key)?.base ?? splitLineCode(key, options.known).base, key, ...line })
   return { features, issues }
+
+  /** Links numbered strings that are parts of one feature. Every link is reported so it can be checked. */
+  function linkPieces() {
+    const at = (i: number): XY => ({ x: points[i].easting, y: points[i].northing })
+    const far = (a: number, b: number) => distance(at(a), at(b))
+    const turn = (a: number, b: number, c: number) => far(b, c) < 1e-6 ? 0 : turning([at(a), at(b), at(c)], false)
+    const families = new Map<string, string[]>()
+    for (const [key, { base, marks }] of strings) if (!marks.size) families.set(base, [...families.get(base) ?? [], key])
+    for (const [base, keys] of families) {
+      const rule = rules[base] ?? defaultLineRule(base), pieces = rule.pieces ?? defaultPieces(base)
+      if (keys.length < 2 || pieces === "separate" || rule.shape !== "auto" && rule.shape !== "open") continue
+      const limit = Math.min(rule.gap > 0 ? rule.gap : defaultLineGap, pieces === "join" ? 10 : 6)
+      const parts = keys.flatMap((key) => {
+        const list = edges.get(key) ?? [], closing = guessed.get(key)
+        const open = closing ? list.filter(([a, b]) => edgeName(a, b) !== edgeName(...closing)) : list, lines = traceEdges(open)
+        return lines.length === 1 && !lines[0].closed ? [{ key, number: Number(key.slice(base.length).match(/\d+$/)?.[0] ?? 0), path: lines[0].points, open, closing }] : []
+      }).sort((a, b) => a.number - b.number)
+      type Part = typeof parts[number]
+      const home = new Map(parts.map((part) => [part.key, part.key])), used = new Set<number>()
+      const merge = (a: Part, b: Part, links: [number, number][], message: string) => {
+        const from = home.get(b.key)!, to = home.get(a.key)!
+        const list = [...a.closing ? a.open : edges.get(to)!, ...b.closing ? b.open : edges.get(from)!, ...links]
+        if (from !== to) edges.delete(from)
+        edges.set(to, list)
+        for (const [key, where] of home) if (where === from) home.set(key, to)
+        for (const [x, y] of links) { used.add(x); used.add(y); issues.push({ key: to, pointIds: [points[x].id, points[y].id], message }) }
+      }
+      if (pieces === "join") for (let i = 1; i < parts.length; i++) {
+        const a = parts[i - 1], b = parts[i]
+        if (b.number !== a.number + 1 || a.closing || b.closing) continue
+        let best: [number, number] | null = null, straightest = Infinity
+        for (const p of [a.path, [...a.path].reverse()]) for (const q of [b.path, [...b.path].reverse()]) {
+          const end = p[p.length - 1], start = q[0], one = turn(p[p.length - 2], end, start), two = turn(end, start, q[1])
+          // A run picked up in parts carries on ahead. A neighbour beside it turns sideways or doubles back.
+          if (used.has(end) || used.has(start) || far(end, start) > limit || one > Math.PI / 4 || two > Math.PI / 4) continue
+          if (one + two < straightest) { straightest = one + two; best = [end, start] }
+        }
+        if (best) merge(a, b, [best], "Joined to the next numbered string because it carries on in the same direction. Check this join.")
+      } else for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+        const a = parts[i], b = parts[j], [a0, a1, b0, b1] = [a.path[0], a.path[a.path.length - 1], b.path[0], b.path[b.path.length - 1]]
+        if ([a0, a1, b0, b1].some((end) => used.has(end))) continue
+        const pair: [number, number][] = far(a0, b0) + far(a1, b1) <= far(a0, b1) + far(a1, b0) ? [[a0, b0], [a1, b1]] : [[a0, b1], [a1, b0]]
+        const gaps = pair.map(([x, y]) => far(x, y))
+        // Edges that only run side by side stay two lines. They must meet at one end to be one outline.
+        if (Math.min(...gaps) > 0.5 || Math.max(...gaps) > limit || gaps[0] + gaps[1] >= far(a0, a1) + far(b0, b1)) continue
+        merge(a, b, pair, "Closed into one outline with another string of the same code, because their ends meet. Check this join.")
+      }
+    }
+  }
 }
 
 export function featureVertices(feature: LineString | LineRectangle, points: LinePoint[]): Vertex[] {

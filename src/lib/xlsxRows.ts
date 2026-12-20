@@ -7,11 +7,12 @@ const textOf = (xml: string) => [...xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "").ma
 const attribute = (tag: string, name: string) => decodeXml(tag.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1] ?? "")
 const limit = 30 * 1024 * 1024
 
-async function unzip(buffer: ArrayBuffer) {
+/** Minimal ZIP reader, shared with 12d archives. */
+export async function unzip(buffer: ArrayBuffer, most = limit) {
   const view = new DataView(buffer), bytes = new Uint8Array(buffer)
   let end = buffer.byteLength - 22
   while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--
-  if (end < 0) throw new Error("This Excel file could not be read. Save it as .xlsx or CSV and try again.")
+  if (end < 0) throw new Error("This compressed file could not be read. Save it again and retry.")
   const entries = new Map<string, { method: number; size: number; start: number }>()
   let at = view.getUint32(end + 16, true)
   for (let left = view.getUint16(end + 10, true); left > 0 && view.getUint32(at, true) === 0x02014b50; left--) {
@@ -19,22 +20,27 @@ async function unzip(buffer: ArrayBuffer) {
     entries.set(new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength)), { method: view.getUint16(at + 10, true), size: view.getUint32(at + 20, true), start: view.getUint32(at + 42, true) })
     at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true)
   }
-  return async (name: string) => {
+  const read = async (name: string) => {
     const entry = entries.get(name)
-    if (!entry) return ""
+    if (!entry) return new Uint8Array(0)
     const start = entry.start + 30 + view.getUint16(entry.start + 26, true) + view.getUint16(entry.start + 28, true)
     const packed = bytes.slice(start, start + entry.size)
-    if (entry.method === 0) return new TextDecoder().decode(packed)
-    const reader = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), decoder = new TextDecoder()
-    let text = "", total = 0
+    if (entry.method === 0) return packed
+    const reader = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), parts: Uint8Array<ArrayBuffer>[] = []
+    let total = 0
     for (;;) {
       const { done, value } = await reader.read()
-      if (done) return text + decoder.decode()
+      if (done) break
       total += value.byteLength
-      if (total > limit) { void reader.cancel(); throw new Error("This Excel file is too large for a code list.") }
-      text += decoder.decode(value, { stream: true })
+      if (total > most) { void reader.cancel(); throw new Error("This compressed file is too large to open here.") }
+      parts.push(value)
     }
+    const all = new Uint8Array(total)
+    let at = 0
+    for (const part of parts) { all.set(part, at); at += part.byteLength }
+    return all
   }
+  return Object.assign(async (name: string) => new TextDecoder().decode(await read(name)), { bytes: read, names: [...entries.keys()] })
 }
 
 export async function readXlsxRows(buffer: ArrayBuffer): Promise<string[][]> {

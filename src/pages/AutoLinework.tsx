@@ -6,6 +6,7 @@ import PageSeo from "../components/PageSeo"
 import LineworkPreview from "../components/LineworkPreview"
 import { defaultLidSize, defaultLineGap, defaultLineRule, exampleLinePoints, featureVertices, listLineCodes, pointLineCodes, splitLineCode } from "../lib/autoLinework"
 import type { LineEdit, LineFeature, LineIssue, LinePoint, LineRule, LineRules, LineShape } from "../lib/autoLinework"
+import { decodeArchive, parseArchive } from "../lib/lineworkArchive"
 import { decodeJobXml, parseJobXml } from "../lib/jobXml"
 import { createPointDxf } from "../lib/pointDxf"
 import type { DxfLinework } from "../lib/pointDxf"
@@ -49,7 +50,7 @@ export default function AutoLinework() {
   const tr = useTranslation()
   const [fileName, setFileName] = useState(""), [error, setError] = useState("")
   const [table, setTable] = useState<{ rows: string[][]; header: boolean; columns: LineColumns } | null>(null)
-  const [fixed, setFixed] = useState<{ points: LinePoint[]; skipped: number } | null>(null)
+  const [fixed, setFixed] = useState<{ points: LinePoint[]; skipped: number; codes?: CodeMap["codes"] } | null>(null)
   const [custom, setCustom] = useState<LineRules>(savedRules), [map, setMap] = useState<CodeMap | null>(savedMap), [multiple, setMultiple] = useState(false)
   const [edits, setEdits] = useState<LineEdit[]>([]), [search, setSearch] = useState(""), [codeError, setCodeError] = useState("")
   const [drawn, setDrawn] = useState<{ points: LinePoint[]; features: LineFeature[]; issues: LineIssue[] } | null>(null)
@@ -60,7 +61,7 @@ export default function AutoLinework() {
   const loaded = useMemo(() => fixed ?? (table ? readLinePoints(table.rows, table.header, table.columns) : null), [fixed, table])
   const points = loaded?.points ?? null
   const codes = useMemo(() => points ? listLineCodes(points, codeOptions) : [], [points, codeOptions])
-  const rules = useMemo<LineRules>(() => Object.fromEntries(codes.map(({ base }) => [base, custom[base] ?? map?.codes[base]?.rule ?? defaultLineRule(base)])), [codes, custom, map])
+  const rules = useMemo<LineRules>(() => Object.fromEntries(codes.map(({ base }) => [base, custom[base] ?? map?.codes[base]?.rule ?? fixed?.codes?.[base]?.rule ?? defaultLineRule(base)])), [codes, custom, map, fixed])
   const bases = useMemo(() => codes.map(({ base }) => base), [codes])
 
   useEffect(() => () => { worker.current?.terminate(); worker.current = null; sent.current = null }, [])
@@ -84,7 +85,8 @@ export default function AutoLinework() {
     reset(file.name)
     try {
       if (file.size > 50 * 1024 * 1024) throw new Error("Choose a file smaller than 50 MB.")
-      if (/\.(jxl|xml)$/i.test(file.name)) {
+      if (/\.12daz?$/i.test(file.name)) setFixed(parseArchive(await decodeArchive(await file.arrayBuffer())))
+      else if (/\.(jxl|xml)$/i.test(file.name)) {
         const job = parseJobXml(decodeJobXml(await file.arrayBuffer()), file.name)
         setFixed({ points: job.points.map(({ id, easting, northing, elevation, code }) => ({ id, easting, northing, elevation, code })), skipped: job.omittedCount })
       } else {
@@ -92,10 +94,10 @@ export default function AutoLinework() {
         if (!rows.length || Math.max(...rows.slice(0, 20).map((row) => row.length)) < 4) throw new Error("The file needs point ID, northing, easting and code columns.")
         setTable({ rows, ...guessLineColumns(rows) })
       }
-      trackToolAction("auto_linework", "import_complete", { source: "upload", format: /\.(jxl|xml)$/i.test(file.name) ? "jxl" : "csv" })
+      trackToolAction("auto_linework", "import_complete", { source: "upload", format: /\.12daz?$/i.test(file.name) ? "12da" : /\.(jxl|xml)$/i.test(file.name) ? "jxl" : "csv" })
     } catch (caught) { setError(caught instanceof Error ? caught.message : "The file could not be read.") }
   }
-  const ruleFor = (base: string) => custom[base] ?? map?.codes[base]?.rule ?? defaultLineRule(base)
+  const ruleFor = (base: string) => custom[base] ?? map?.codes[base]?.rule ?? fixed?.codes?.[base]?.rule ?? defaultLineRule(base)
   function changeRule(base: string, change: Partial<LineRule>) {
     const before = ruleFor(base), next = { ...before, ...change }
     const small = (shape: LineShape) => shape === "circle" || shape === "rectangle"
@@ -140,7 +142,7 @@ export default function AutoLinework() {
       : { kind: "polyline", layer: layer(feature), vertices: featureVertices(feature, current.points), closed: feature.kind === "rectangle" || feature.closed })
     const layerColours: Record<string, number> = {}
     for (const { base, strings } of codes) {
-      const colour = cadColour(map?.codes[base]?.colour)
+      const colour = cadColour(map?.codes[base]?.colour ?? fixed?.codes?.[base]?.colour)
       if (colour) for (const name of layers === "base" ? [base] : strings) layerColours[name] = colour
     }
     const content = createPointDxf(current.points.map((point, i) => {
@@ -186,7 +188,7 @@ export default function AutoLinework() {
       </section>
       <section className={card}>
         <h2 className="text-xl font-semibold">{tr("2. Open your points")}</h2>
-        <div className="mt-5 flex flex-wrap items-center gap-4"><label className="inline-flex cursor-pointer items-center gap-3 rounded-full bg-cyan-400 px-6 py-3 font-semibold text-slate-950 hover:bg-cyan-300"><Upload size={20} />{tr("Choose CSV, TXT or JXL")}<input aria-label={tr("Coded point file")} type="file" accept=".csv,.txt,.jxl,.xml" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void openFile(file) }} /></label>
+        <div className="mt-5 flex flex-wrap items-center gap-4"><label className="inline-flex cursor-pointer items-center gap-3 rounded-full bg-cyan-400 px-6 py-3 font-semibold text-slate-950 hover:bg-cyan-300"><Upload size={20} />{tr("Choose CSV, TXT, JXL or 12da")}<input aria-label={tr("Coded point file")} type="file" accept=".csv,.txt,.jxl,.xml,.12da,.12daz" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void openFile(file) }} /></label>
           <button type="button" onClick={() => { reset("example"); setFixed({ points: exampleLinePoints(), skipped: 0 }); trackToolAction("auto_linework", "demo_open", { source: "demo" }) }} className="rounded-full border border-white/20 px-5 py-3 text-sm font-semibold text-slate-300">{tr("Load example")}</button></div>
         <p className="mt-4 text-sm leading-6 text-slate-400">{tr("Shots with the same full code are joined together. RKL and RKL1 are two separate strings of the same feature.")}</p>
         {table && <><div className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">{columnNames.map(([key, name]) => <label key={key} className="space-y-2 text-sm text-slate-300"><span>{tr(name)}</span><select value={table.columns[key]} onChange={(event) => { setTable({ ...table, columns: { ...table.columns, [key]: Number(event.target.value) } }); setEdits([]) }} className={field}>{key === "elevation" && <option value={-1}>{tr("Not included")}</option>}{Array.from({ length: columnTotal }, (_, i) => <option key={i} value={i}>{i + 1}: {table.header ? table.rows[0][i] : table.rows[0][i]?.slice(0, 18)}</option>)}</select></label>)}</div>

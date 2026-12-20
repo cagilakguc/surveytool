@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { parseArchive } from "../src/lib/lineworkArchive.ts"
 import { buildLinework, defaultLineRule, exampleLinePoints, fitCircle, listLineCodes, shortestOrder, splitLineCode } from "../src/lib/autoLinework.ts"
 
 import { guessLineColumns, readLinePoints } from "../src/lib/lineworkFile.ts"
@@ -153,6 +154,25 @@ for (const metres of [false, true]) {
   const dxf = createPointDxf([], settings, { metres, linework })
   assert.equal(dxf.match(/\r\nVERTEX\r\n/g).length, 3); assert.equal(dxf.match(/\r\nSEQEND\r\n/g).length, 1); assert.match(dxf, /\r\n40\r\n0\.3\r\n/); assert.match(dxf, /\r\n70\r\n9\r\n/)
 }
+// Numbered strings: a conduit picked up in parts is one run, the conduit beside it is not.
+const pieced = (rows, change) => { const all = rows.map(([c, e, n], i) => point(c, e, n, i)); return buildLinework(all, rulesFor(all, change)) }
+const run = { shape: "open", gap: 50, pieces: "join" }, area = { shape: "auto", gap: 25, pieces: "outline" }
+const ducts = [["D1", 0, 0], ["D1", 10, 0], ["D2", 10, .3], ["D2", 6, .3], ["D3", 3, .3], ["D3", 0, .3], ["D4", 0, 30], ["D4", 10, 30]]
+const linked = pieced(ducts, { D: run })
+assert.deepEqual(linked.features.map((l) => l.points), [[0, 1], [2, 3, 4, 5], [6, 7]]); assert.equal(linked.issues.length, 1)
+assert.equal(pieced(ducts, { D: { ...run, pieces: "separate" } }).features.length, 4)
+// Footpath edges that meet at one end are one outline. Edges that only run side by side stay two lines.
+const meeting = pieced([["FP", 0, 0], ["FP", 10, 0], ["FP", 20, 0], ["FP1", 0, 2], ["FP1", 10, 2], ["FP1", 20, .2]], { FP: area }).features
+assert.equal(meeting.length, 1); assert.ok(meeting[0].closed); assert.equal(meeting[0].points.length, 6)
+assert.deepEqual(pieced([["FP", 0, 0], ["FP", 10, 0], ["FP", 20, 0], ["FP1", 0, 2], ["FP1", 10, 2], ["FP1", 20, 2]], { FP: area }).features.map((l) => l.closed), [false, false])
+// Shooting the first corner again closes the shape without a tiny extra side.
+const again = pieced([["T", 0, 0], ["T", 3, 0], ["T", 3, 1], ["T", 0, 1], ["T", .003, .002]]).features[0]
+assert.ok(again.closed); assert.equal(again.points.length, 4)
+// 12d archive: shots come back in pickup order, and the string name says what the code is.
+const vertexOf = (id, code, time) => `attributes {\n group {\n attributes {\n text "TimeStamp" "${time}"\n text "Name text" "${id}"\n text "Code text" "${code}"\n text "Name text" "Diameter"\n }\n }\n }`
+const archive = parseArchive(`// x\nmodel "M"\nstring super {\n name "ITS CONDUIT OR CABLE"\n breakline line\n colour magenta\n data_3d {\n 5 6 null\n 1 2 3\n }\n point_data {\n "b" "a"\n }\n vertex_attribute_data {\n ${vertexOf("b", "UX1", "2026-01-01T10:00:09")}\n ${vertexOf("a", "UX1", "2026-01-01T10:00:01")}\n }\n}\nstring super {\n name "BY HAND"\n data_3d {\n 1 2 3\n 5 6 7\n }\n}`)
+assert.deepEqual(archive.points, [{ id: "a", easting: 1, northing: 2, elevation: 3, code: "UX1" }, { id: "b", easting: 5, northing: 6, elevation: null, code: "UX1" }])
+assert.equal(archive.skipped, 0); assert.equal(archive.codes.UX.rule.pieces, "join"); assert.throws(() => parseArchive("model"), /field codes/)
 const started = performance.now()
 const big = shuffle(Array.from({ length: 1200 }, (_, i) => ({ x: i * 5, y: 40 * Math.sin(i / 30) }))), order = shortestOrder(big, false).map((i) => big[i].x)
 const length = order.reduce((s, x, i) => s + (i ? Math.abs(x - order[i - 1]) : 0), 0)

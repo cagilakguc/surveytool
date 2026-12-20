@@ -34,7 +34,7 @@ export function parseCodeRows(rows: string[][], fileName: string): CodeMap {
     const small = shape === "circle" || shape === "rectangle"
     const gap = Number(cell(at.gap).replace(",", "."))
     const standard = !shape || shape === guess.shape ? guess.gap : small ? 1.5 : defaultLineGap
-    codes[key] = { key, name, colour: cell(at.colour).toLowerCase(), rule: { shape: shape ?? guess.shape, gap: gap > 0 && Number.isFinite(gap) ? gap : standard, order: "shortest" } }
+    codes[key] = { key, name, colour: cell(at.colour).toLowerCase(), rule: { shape: shape ?? guess.shape, gap: gap > 0 && Number.isFinite(gap) ? gap : standard, order: "shortest", ...guess.pieces ? { pieces: guess.pieces } : {} } }
   }
   if (!Object.keys(codes).length) throw new Error("No codes were found. The first column should hold the codes.")
   return { fileName, codes, unclear, repeated }
@@ -46,7 +46,7 @@ const setupType = "surveytool-linework-setup"
 /** Everything needed to repeat this setup elsewhere. Job points are never included. */
 export function createSetup(map: CodeMap | null, custom: LineRules, multiple: boolean, layers: "base" | "string") {
   const keys = [...new Set([...Object.keys(map?.codes ?? {}), ...Object.keys(custom)])].sort()
-  const codes = keys.map((key) => { const rule = custom[key] ?? map!.codes[key].rule; return { code: key, name: map?.codes[key]?.name ?? key, colour: map?.codes[key]?.colour ?? "", draw: shapeWord[rule.shape], gap: rule.gap, order: rule.order } })
+  const codes = keys.map((key) => { const rule = custom[key] ?? map!.codes[key].rule; return { code: key, name: map?.codes[key]?.name ?? key, colour: map?.codes[key]?.colour ?? "", draw: shapeWord[rule.shape], gap: rule.gap, order: rule.order, pieces: rule.pieces } })
   return JSON.stringify({ type: setupType, version: 1, multiple, layers, control: map?.control, codes }, null, 1)
 }
 
@@ -61,7 +61,7 @@ export function readSetup(text: string, fileName: string): LineworkSetup {
     const shape = (Object.keys(shapeWord) as LineShape[]).find((name) => shapeWord[name] === item?.draw)
     if (!key || !shape || !(gap > 0) || !Number.isFinite(gap)) continue
     const order: LineRule["order"] = item.order === "surveyed" ? "surveyed" : "shortest"
-    codes[key] = { key, name: typeof item.name === "string" && item.name ? item.name : key, colour: typeof item.colour === "string" ? item.colour : "", rule: { shape, gap, order } }
+    codes[key] = { key, name: typeof item.name === "string" && item.name ? item.name : key, colour: typeof item.colour === "string" ? item.colour : "", rule: { shape, gap, order, ...item.pieces === "join" || item.pieces === "outline" || item.pieces === "separate" ? { pieces: item.pieces } : {} } }
   }
   if (!Object.keys(codes).length) throw bad()
   const marks = value.control as Record<string, unknown> | undefined

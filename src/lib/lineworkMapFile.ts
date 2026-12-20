@@ -1,4 +1,4 @@
-import { defaultLidSize, defaultLineGap } from "./autoLinework"
+import { defaultLidSize, defaultLineGap, defaultPieces } from "./autoLinework"
 import type { ControlCodes, LineRule } from "./autoLinework"
 
 export type MapCode = { key: string; name: string; colour: string; rule: LineRule }
@@ -20,7 +20,8 @@ export const isPointFeature = (name: string) => { const text = name.toUpperCase(
 /** The map file only says line or point. The feature name tells circles and small outlines apart. */
 export function mapCodeRule(name: string, breakline: string): LineRule {
   const text = name.toUpperCase(), has = (pattern: RegExp) => pattern.test(text)
-  const rule = (shape: LineRule["shape"], gap = defaultLineGap): LineRule => ({ shape, gap, order: "shortest" })
+  const pieces = defaultPieces(text)
+  const rule = (shape: LineRule["shape"], gap = defaultLineGap): LineRule => ({ shape, gap, order: "shortest", ...pieces !== "separate" && (shape === "open" || shape === "auto") ? { pieces } : {} })
   if (breakline.trim().toLowerCase() !== "line" || has(/\bCEN(TRE|TER)?$/) || layerName.test(text) && !lineWords.test(text)) return rule("points")
   if (has(/\b(\w*MH|MANHOLE)\b/)) return has(/CHAMBER/) ? rule("circle", 3) : rule("circle", defaultLidSize)
   if (has(/^PILE$/)) return rule("circle", 3)
