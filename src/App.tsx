@@ -12,6 +12,7 @@ import PavementConformance from "./pages/PavementConformance"
 import CoordinateConverter from "./pages/CoordinateConverter"
 import NotFound from "./pages/NotFound"
 import Auth from "./pages/Auth"
+import { signupPaths } from "./lib/accountLinks"
 import Help from "./pages/Help"
 import HelpFeedbackButton from "./components/HelpFeedbackButton"
 import { AuthProvider } from "./context/AuthContext"
@@ -67,6 +68,7 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/auth" element={<Auth />} />
+            {signupPaths.map(path => <Route key={path} path={path} element={<Auth />} />)}
             <Route path="/tools/network-adjustment" element={<ProGate tool={tr("Network Adjustment")}><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">{tr("Loading network adjustment…")}</p>}><NetworkAdjustment /></Suspense></ProGate>} />
             <Route path="/tools/levelling" element={<ProGate tool={tr("Levelling")}><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">{tr("Loading levelling…")}</p>}><Levelling /></Suspense></ProGate>} />
             <Route path="/tools/csv-to-dxf" element={<CsvToDxf />} />
