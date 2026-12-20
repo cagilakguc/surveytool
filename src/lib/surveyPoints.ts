@@ -78,7 +78,7 @@ function finiteNumber(value: string | undefined) {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-function parseDelimited(text: string, fileName: string): SurveyPointLayer {
+export function parseDelimited(text: string, fileName: string): SurveyPointLayer {
   const lines = text
     .replace(/^\uFEFF/, "")
     .split(/\r?\n/)

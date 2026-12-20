@@ -1,4 +1,4 @@
-import { useTranslation } from "../i18n/language"
+import { useTranslation, useLanguage } from "../i18n/language"
 import { trackToolAction } from "../lib/toolUsage"
 import ProjectPanel from "../components/ProjectPanel"
 import { assertDocument } from "../lib/projectWorkspace"
@@ -90,6 +90,7 @@ function formatLevel(value: number | null) {
 
 export default function LandXmlViewer() {
   const tr = useTranslation()
+  const turkish = useLanguage() === "tr"
   const inputRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const [document, setDocument] = useState<LandXmlDocument | null>(null)
@@ -220,6 +221,9 @@ export default function LandXmlViewer() {
             <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-400">
               {tr("Inspect surfaces, alignments and points in sharp plan, map and 3D views. Your file is processed locally in your browser.")}
             </p>
+            {!document && <Link to="/conformance-demo/viewer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-cyan-200 underline-offset-4 hover:underline">
+              {turkish ? "Ölçülen kotları bir LandXML yüzeyiyle karşılaştır. Örneği aç" : "Check as-built levels against a LandXML surface. Try the sample"} <span aria-hidden="true">→</span>
+            </Link>}
           </div>
 
           <div className="inline-flex w-fit items-center gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200">

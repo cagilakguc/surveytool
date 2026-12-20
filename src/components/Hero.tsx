@@ -1,8 +1,9 @@
-import { useTranslation } from "../i18n/language"
+import { useTranslation, useLanguage } from "../i18n/language"
 import { Link } from "react-router-dom"
 
 export default function Hero() {
   const tr = useTranslation()
+  const turkish = useLanguage() === "tr"
   return (
     <section className="relative z-10 mx-auto flex min-h-screen max-w-7xl flex-col items-center justify-center px-6 pt-20 text-center">
       <div className="mb-6 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300">
@@ -34,6 +35,9 @@ export default function Hero() {
           {tr("View Tools")}
         </a>
       </div>
+      <Link to="/conformance-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-cyan-200 underline-offset-4 hover:underline">
+        {turkish ? "18 örnek noktayla LandXML kot kontrolünü dene" : "Try a LandXML level check with 18 sample points"} <span aria-hidden="true">→</span>
+      </Link>
     </section>
   )
 }

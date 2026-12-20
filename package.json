@@ -16,7 +16,7 @@
     "test:datum": "node --import tsx scripts/validate-datum-operations.mjs",
     "test:asbuilt": "node --import tsx scripts/validate-asbuilt.mjs",
     "test:sections": "node --import tsx scripts/validate-sections.mjs",
-    "postbuild": "node scripts/generate-service-worker.mjs",
+    "postbuild": "node scripts/generate-conformance-pages.mjs && node scripts/generate-service-worker.mjs",
     "test:terrain": "node --import tsx scripts/validate-terrain.mjs",
     "test:offline": "node --import tsx scripts/validate-offline.mjs",
     "test:viewer": "node --import tsx scripts/validate-landxml-display.mjs",

@@ -2,6 +2,22 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/conformance-demo",
+      "destination": "/conformance.html"
+    },
+    {
+      "source": "/conformance-demo/viewer",
+      "destination": "/conformance.html"
+    },
+    {
+      "source": "/conformance-demo/linkedin-en",
+      "destination": "/conformance.html"
+    },
+    {
+      "source": "/conformance-demo/linkedin-tr",
+      "destination": "/conformance-tr.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

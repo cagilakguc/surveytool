@@ -12,6 +12,10 @@ type Props = {
   lower: number; upper: number; result: PavementDesignResult | null
   warnings?: number; signInHint?: boolean; token?: string; onRun: () => void; onExport?: () => void
 }
+const statusTr: Record<string,string> = {
+  LOW:"Düşük", HIGH:"Yüksek", PASS:"Uygun", OUTSIDE:"Yüzey dışı", INVALID:"Geçersiz",
+  AMBIGUOUS:"Çakışan kotlar", NO_DESIGN_LEVEL:"Proje kotu yok",
+}
 const labels = {
   en: { review:"For review", all:"All", fail:"Out of tolerance", high:"High", low:"Low", unassessed:"Unassessed", outside:"Outside TIN" },
   tr: { review:"İncelenecek", all:"Tümü", fail:"Tolerans dışı", high:"Yüksek", low:"Düşük", unassessed:"Değerlendirilemedi", outside:"Yüzey dışı" }
@@ -125,7 +129,7 @@ function ReviewPanel({ tr, ready, busy, scope, lower, upper, result, warnings = 
           <td>{row.id}</td><td>{row.chainage==null ? "—":formatChainage(row.chainage)}</td>
           <td>{row.offset==null?"—":row.offset.toFixed(3)}</td>
           <td>{row.differenceMm==null?"—":(row.differenceMm>0?"+":"")+Number(row.differenceMm.toFixed(3))}</td>
-          <td data-status={row.status}>{row.status.replaceAll("_"," ")}</td>
+          <td data-status={row.status}>{tr ? statusTr[row.status] ?? row.status : row.status.replaceAll("_"," ")}</td>
         </tr>)}</tbody>
       </table></div>}
       {summary.rows.length>100 && <p>{t("First 100 shown. CSV contains the full selection.","İlk 100 satır gösteriliyor. CSV tüm seçimi içerir.")}</p>}
