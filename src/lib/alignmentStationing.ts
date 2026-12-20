@@ -24,7 +24,7 @@ export function alignmentChainageMarkers(alignment: LandXmlAlignment, interval =
   return { markers, interval: step }
 }
 
-type Segment = { a: PlanPoint; b: PlanPoint; from: number; to: number; minE: number; maxE: number; minN: number; maxN: number }
+type Segment = { index: number; a: PlanPoint; b: PlanPoint; from: number; to: number; minE: number; maxE: number; minN: number; maxN: number }
 type Node = { minE: number; maxE: number; minN: number; maxN: number; left?: Node; right?: Node; segments?: Segment[] }
 export type AlignmentStation = { chainage: number | null; offset: number | null; status: "ON_ALIGNMENT" | "BEFORE_START" | "AFTER_END" }
 
@@ -37,7 +37,7 @@ export function createAlignmentProjector(alignment: LandXmlAlignment) {
   for (let i = 1; i < preview.points.length; i++) {
     const a = preview.points[i - 1], b = preview.points[i]
     if (a.easting === b.easting && a.northing === b.northing) continue
-    segments.push({ a, b, from: preview.pointChainages![i - 1] - range.start, to: preview.pointChainages![i] - range.start,
+    segments.push({ index: segments.length, a, b, from: preview.pointChainages![i - 1] - range.start, to: preview.pointChainages![i] - range.start,
       minE: Math.min(a.easting, b.easting), maxE: Math.max(a.easting, b.easting), minN: Math.min(a.northing, b.northing), maxN: Math.max(a.northing, b.northing) })
   }
   function build(items: Segment[]): Node {
@@ -52,7 +52,7 @@ export function createAlignmentProjector(alignment: LandXmlAlignment) {
     }
     return node
   }
-  const root = build(segments)
+  const root = build(segments.slice())
   return (point: Pick<PlanPoint, "easting" | "northing">): AlignmentStation => {
     const e = point.easting, n = point.northing
     let best: Segment | null = null, bestDistance = Infinity
@@ -75,15 +75,27 @@ export function createAlignmentProjector(alignment: LandXmlAlignment) {
     const segment = best as Segment | null
     if (!segment) throw new Error("This alignment has no usable horizontal elements.")
     const squared = (d: number) => { const p = range.at(d); return (e - p.easting) ** 2 + (n - p.northing) ** 2 }
-    let lo = segment.from, hi = segment.to
-    const ratio = (Math.sqrt(5) - 1) / 2
-    let a = hi - ratio * (hi - lo), b = lo + ratio * (hi - lo), da = squared(a), db = squared(b)
-    for (let i = 0; i < 28; i++) {
-      if (da < db) { hi = b; b = a; db = da; a = hi - ratio * (hi - lo); da = squared(a) }
-      else { lo = a; a = b; da = db; b = lo + ratio * (hi - lo); db = squared(b) }
+    function refine(span: Segment) {
+      let lo = span.from, hi = span.to
+      const ratio = (Math.sqrt(5) - 1) / 2
+      let a = hi - ratio * (hi - lo), b = lo + ratio * (hi - lo), da = squared(a), db = squared(b)
+      for (let i = 0; i < 40 && hi - lo > 1e-7; i++) {
+        if (da < db) { hi = b; b = a; db = da; a = hi - ratio * (hi - lo); da = squared(a) }
+        else { lo = a; a = b; da = db; b = lo + ratio * (hi - lo); db = squared(b) }
+      }
+      let distance = (lo + hi) / 2
+      for (const edge of [span.from, span.to]) if (squared(edge) < squared(distance)) distance = edge
+      return distance
     }
-    let distance = (lo + hi) / 2
-    for (const edge of [segment.from, segment.to]) if (squared(edge) < squared(distance)) distance = edge
+    // Both chords can snap to the same vertex on the outside of a bend.
+    // Refine the adjoining span on the actual geometry before choosing a station.
+    let distance = refine(segment)
+    const nearStart = distance - segment.from < 1e-4, nearEnd = segment.to - distance < 1e-4
+    for (const neighbour of [nearStart && segments[segment.index - 1], nearEnd && segments[segment.index + 1]]) {
+      if (!neighbour) continue
+      const candidate = refine(neighbour)
+      if (squared(candidate) < squared(distance)) distance = candidate
+    }
     const position = range.at(distance)
     const dx = e - position.easting, dy = n - position.northing
     const along = dx * Math.cos(position.tangent) + dy * Math.sin(position.tangent)

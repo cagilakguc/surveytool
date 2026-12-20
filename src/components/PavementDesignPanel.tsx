@@ -1,4 +1,6 @@
-import { useTranslation } from "../i18n/language"
+import ConformanceAgent from "./ConformanceAgent"
+import { useAuth } from "../context/AuthContext"
+import { useLanguage, useTranslation } from "../i18n/language"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { LandXmlDocument } from "../lib/landxml"
 import type { SurveyPoint } from "../lib/surveyPoints"
@@ -31,6 +33,8 @@ export default function PavementDesignPanel({ state, onChange, measured, mapSett
   onMapChange: (settings: MapProjectSettings) => void
 }) {
   const tr = useTranslation()
+  const language = useLanguage()
+  const { session } = useAuth()
   const [catalogue, setCatalogue] = useState<MapCrs[]>([])
   const [catalogueError, setCatalogueError] = useState("")
   const [retry, setRetry] = useState(0)
@@ -169,6 +173,14 @@ export default function PavementDesignPanel({ state, onChange, measured, mapSett
     <label className="flex items-start gap-3 text-sm leading-6 text-slate-300"><input type="checkbox" checked={state.confirmed} onChange={(event) => patch({ confirmed: event.target.checked })} className="mt-1.5 accent-cyan-400" />{tr("I confirm the asbuilt, alignment and FSL use the same survey grid, metre units and vertical datum. No height or coordinate conversion is applied.")}</label>
     {(unitError || coordinateError || alignmentPreview.error || error) && <p role="alert" className="rounded-2xl border border-amber-300/20 bg-amber-300/5 p-4 text-sm text-amber-200">{unitError || coordinateError || alignmentPreview.error || error}</p>}
     <div className="flex flex-wrap items-center gap-4"><button type="button" disabled={!ready || busy} onClick={compare} className={buttonClass}>{busy ? `Comparing… ${progress}%` : tr("Compare asbuilt with FSL")}</button>{busy && <button type="button" className="text-sm text-slate-300 underline" onClick={() => { activeWorker.current?.terminate(); activeWorker.current = null; setBusy(false) }}>{tr("Cancel")}</button>}<p className="text-xs text-slate-400">{!measured ? tr("Upload the top/asbuilt point file to compare levels.") : !surface ? "Choose the FSL surface to compare levels." : state.alignmentDocument && !alignment ? "Choose the alignment to calculate chainages and offsets." : !state.confirmed ? "Confirm the common grid, metre units and vertical datum." : "FSL is sampled at each asbuilt point’s original Easting/Northing."}</p></div>
+    {import.meta.env.VITE_CONFORMANCE_AGENT_ENABLED === "true" && <ConformanceAgent
+      tr={language === "tr"} busy={busy} ready={ready} onRun={compare} result={ready ? result : null}
+      scope={[measured?.name, state.surfaceName, state.alignmentName, state.datum].filter(Boolean).join(" · ")}
+      lower={state.lowerMm} upper={state.upperMm} warnings={warnings.length}
+      signInHint={import.meta.env.VITE_SURVEY_ASSISTANT_ENABLED === "true" && !session}
+      token={import.meta.env.VITE_SURVEY_ASSISTANT_ENABLED === "true" ? session?.access_token : undefined}
+      onExport={() => trackToolAction("pavement", "export_prepared", { format: "csv" })}
+    />}
     {result && <>
       <div className="grid gap-3 sm:grid-cols-4">{[["Assessed", summary.assessed], ["PASS", summary.passed], ["HIGH / LOW", summary.assessed - summary.passed], ["Unassessed", result.rows.length - summary.assessed]].map(([name, value]) => <div key={name} className="rounded-2xl border border-white/10 bg-white/5 p-4"><p className="text-xs text-slate-400">{name}</p><p className="mt-2 text-2xl font-semibold">{value.toLocaleString()}</p></div>)}</div>
       <ReportDownloads report={report} />

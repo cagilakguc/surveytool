@@ -23,7 +23,7 @@ export function safeReportName(value: string) {
       .slice(0, 90) || "survey-report"
   );
 }
-function csvCell(value: ReportCell) {
+export function csvCell(value: ReportCell) {
   if (value === null || (typeof value === "number" && !Number.isFinite(value)))
     return "";
   let text = String(value);

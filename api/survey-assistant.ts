@@ -1,3 +1,5 @@
+import { planReview } from "./_reviewIntent.js"
+import { validAgentText } from "../src/lib/conformanceIntent.js"
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import { createClient } from "@supabase/supabase-js"
 import { HttpError, authenticatedUser } from "./_lib.js"
@@ -143,19 +145,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const model = process.env.AI_GATEWAY_MODEL?.trim()
   // Vercel supplies the runtime OIDC token on the request, separate from the build environment.
   const requestOidcToken = req.headers["x-vercel-oidc-token"]
-  const token = process.env.AI_GATEWAY_API_KEY?.trim()
-    || (typeof requestOidcToken === "string" ? requestOidcToken.trim() : "")
+  const projectToken = (typeof requestOidcToken === "string" ? requestOidcToken.trim() : "")
     || process.env.VERCEL_OIDC_TOKEN?.trim()
+  const token = projectToken || process.env.AI_GATEWAY_API_KEY?.trim()
+  const pilotUsers = (process.env.CONFORMANCE_PILOT_USERS ?? "").split(",").map(id => id.trim()).filter(Boolean)
+  const pilot = process.env.VITE_CONFORMANCE_AGENT_ENABLED === "true" && pilotUsers.length > 0
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
   if (req.method === "GET") {
-    return res.status(200).json({ configured: Boolean(enabled && model && token && supabaseUrl && supabaseKey) })
+    const configured = Boolean(enabled && model && token && supabaseUrl && supabaseKey)
+    return res.status(200).json({ configured, conformance: Boolean(configured && pilot && projectToken) })
   }
   if (!enabled) return res.status(404).json({ error: "SurveyTool Assistant is unavailable." })
   if (!/^Bearer\s+\S+$/i.test(req.headers.authorization ?? "")) {
     return res.status(401).json({ error: "Sign in to ask SurveyTool." })
   }
-  const conversation = readConversation(req.body)
+  const isReview = req.body?.mode === "review-fsl"
+  if (isReview && (Object.keys(req.body).length !== 2 || !validAgentText(req.body.text))) {
+    return res.status(400).json({ error: "Enter a short request without project data." })
+  }
+  const conversation = isReview ? { messages: [] as AssistantMessage[], page: undefined } : readConversation(req.body)
   if (!conversation) return res.status(400).json({ error: "Enter a question of up to 900 characters." })
 
   if (!supabaseUrl || !supabaseKey) {
@@ -166,6 +175,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const auth = createClient(supabaseUrl, supabaseKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { headers: { Authorization: req.headers.authorization! } },
     })
     const user = await authenticatedUser(req, auth)
     const retryAfter = takeRequestSlot(user.id)
@@ -175,6 +185,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const { messages, page } = conversation
+    if (isReview) {
+      if (!pilot || (!pilotUsers.includes("authenticated") && !pilotUsers.includes(user.id))) {
+        return res.status(403).json({ error: "Pilot access required." })
+      }
+      // Keep the same account access as the pavement tool when billing is enabled.
+      if (process.env.VITE_BILLING_ENABLED === "true") {
+        const { data, error } = await auth.from("profiles").select("plan").eq("id", user.id).maybeSingle()
+        if (error || data?.plan !== "pro") return res.status(403).json({ error: "Pavement tool access required." })
+      }
+      // Only project OIDC is covered by the project's AI Gateway spend budget.
+      if (!model || !projectToken) return res.status(503).json({ error: "Planner unavailable." })
+      try {
+        const view = await planReview(req.body.text, model, projectToken)
+        return res.status(200).json({ view: view ?? "clarify" })
+      } catch {
+        return res.status(503).json({ error: "Planner unavailable." })
+      }
+    }
     const reply = model && token ? await requestAiReply(model, token, messages, page) : null
     return res.status(200).json(reply ?? replyFromGuide(messages, page))
   } catch (error) {

@@ -43,6 +43,15 @@ const arc = { name: "Curve", length: Math.PI * 50, startStation: 1000, points: [
 const curved = createAlignmentProjector(arc)(p(105 / Math.sqrt(2), 105 / Math.sqrt(2)))
 assert.ok(Math.abs(curved.chainage - (1000 + Math.PI * 25)) < .0001, "Chainage follows the exact arc")
 assert.ok(Math.abs(curved.offset + 5) < .000001)
+// Just either side of a preview vertex, both adjacent chords can share the
+// same nearest endpoint. The exact normal must still land on the correct arc.
+const projectArc = createAlignmentProjector(arc)
+for (const shift of [-0.03, 0.03]) {
+  const angle = Math.PI / 4 + shift / 100
+  const station = projectArc(p(130 * Math.cos(angle), 130 * Math.sin(angle)))
+  assert.ok(Math.abs(station.chainage - (1000 + 100 * angle)) < 0.0003, "Refine across the preview vertex")
+  assert.ok(Math.abs(station.offset + 30) < 0.00001)
+}
 assert.equal(formatChainage(30330.065), "30+330.065")
 assert.equal(formatChainage(999.9999), "1+000.000")
 assert.equal(formatChainage(-10), "-0+010.000")

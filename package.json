@@ -22,6 +22,7 @@
     "test:viewer": "node --import tsx scripts/validate-landxml-display.mjs",
     "test:usage": "node --import tsx scripts/validate-tool-usage.mjs",
     "test:gis-columns": "node --import tsx scripts/validate-gis-columns.mjs",
+    "test:conformance-agent": "node --import tsx scripts/validate-conformance-agent.mjs",
     "test:pavement": "node --import tsx scripts/validate-pavement-design.mjs",
     "test:pavement-workspace": "node --import tsx scripts/validate-pavement-workspace.mjs",
     "test:pavement-bottom": "node --import tsx scripts/validate-pavement-bottom-surface.mjs",
