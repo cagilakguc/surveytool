@@ -1,4 +1,4 @@
-import { useTranslation } from "../i18n/language"
+import { useLanguage, useTranslation } from "../i18n/language"
 import { useEffect, useRef, useState } from "react"
 import type { FormEvent } from "react"
 import { ArrowRight, Send, Sparkles, X } from "lucide-react"
@@ -22,6 +22,16 @@ export default function SurveyAssistant() {
 
 function AssistantChat({ token }: { token?: string }) {
   const tr = useTranslation()
+  const turkish = useLanguage() === "tr"
+  const { profile, session } = useAuth()
+  const [end, setEnd] = useState<number | undefined>(() => session?.user.app_metadata?.chat_trial_ends_at)
+  const [expired, setExpired] = useState(() => !!end && Date.now() >= end)
+  const free = profile?.plan !== "pro"
+  useEffect(() => {
+    if (!end) return
+    const timer = window.setTimeout(() => setExpired(true), Math.max(0, end - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [end])
   const { pathname } = useLocation()
   const dialog = useRef<HTMLDialogElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -69,6 +79,12 @@ function AssistantChat({ token }: { token?: string }) {
       })
       const reply = await response.json().catch(() => null)
       if (request.current !== controller) return
+      if (typeof reply?.trialEndsAt === "number") setEnd(reply.trialEndsAt)
+      if (response.status === 403 && reply?.code === "chat_trial_expired") {
+        setExpired(true)
+        setDraft(content)
+        return
+      }
       if (!response.ok || typeof reply?.answer !== "string" || !Array.isArray(reply?.links)) {
         setError(typeof reply?.error === "string" ? reply.error : "The assistant could not reply. Try again.")
         setDraft(content)
@@ -130,7 +146,7 @@ function AssistantChat({ token }: { token?: string }) {
           {token ? (
             <>
               <div ref={log} role="log" aria-label={tr("Conversation")} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-                {turns.length === 0 && !pending && (
+                {turns.length === 0 && !pending && !(free && expired) && (
                   <div className="space-y-3">
                     <p className="text-sm leading-6 text-slate-300">{tr("Find the right tool or get help with an import or a survey check.")}</p>
                     {starterQuestions.map((question) => (
@@ -170,7 +186,21 @@ function AssistantChat({ token }: { token?: string }) {
                 )}
               </div>
 
+              {free && expired ? (
+                <div className="border-t border-white/10 p-4 text-sm">
+                  <p>{turkish ? "7 günlük ücretsiz AI Chat denemen sona erdi." : "Your 7-day free AI Chat trial has ended."}</p>
+                  <Link to="/dashboard" onClick={close} className="mt-3 inline-block font-semibold text-cyan-200 underline">
+                    {turkish ? "Pro planlarını incele" : "View Pro plans"}
+                  </Link>
+                </div>
+              ) : (
               <form onSubmit={submit} className="flex-none space-y-3 border-t border-white/10 p-4">
+                {free && <p className="text-xs leading-5 text-cyan-200" role="status">
+                  {end ? (turkish ? "Ücretsiz AI Chat denemesinin bitişi " : "Free AI Chat ends ") +
+                    new Date(end).toLocaleString(turkish ? "tr-TR" : "en-NZ", { dateStyle: "medium", timeStyle: "short" })
+                    : turkish ? "İlk sorunla 7 günlük ücretsiz AI Chat denemen başlar. Kart gerekmez."
+                      : "Your first question starts 7 days of free AI Chat. No card required."}
+                </p>}
                 {error && <p role="alert" className="text-sm text-amber-200">{error}</p>}
                 <label htmlFor="surveytool-question" className="sr-only">{tr("Your question")}</label>
                 <div className="flex items-end gap-2">
@@ -181,6 +211,7 @@ function AssistantChat({ token }: { token?: string }) {
                 </div>
                 <p id="surveytool-privacy" className="text-xs leading-5 text-slate-400">{tr("AI receives your message and current tool page. Remove private project details before sending.")}</p>
               </form>
+              )}
             </>
           ) : (
             <div className="overflow-y-auto p-5">

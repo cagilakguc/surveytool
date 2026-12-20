@@ -203,8 +203,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(503).json({ error: "Planner unavailable." })
       }
     }
+    // Auth.getUser reads server-controlled app metadata, even for an older JWT.
+    // Chat access is independent of both Stripe's subscription trial and review-fsl.
+    const { data: profile, error } = await auth.from("profiles").select("plan").eq("id", user.id).maybeSingle()
+    if (error || !profile || !["pro", "free"].includes(profile.plan)) {
+      return res.status(503).json({ error: "Could not verify chat access. Try again." })
+    }
+    let trialEndsAt: number | null = null
+    if (profile.plan === "free") {
+      const saved = user.app_metadata?.chat_trial_ends_at
+      if (saved === undefined) {
+        const secret = process.env.SUPABASE_SECRET_KEY
+        if (!secret) return res.status(503).json({ error: "Chat trial unavailable." })
+        const admin = createClient(supabaseUrl, secret, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        })
+        trialEndsAt = Date.now() + 7 * 86_400_000
+        const result = await admin.auth.admin.updateUserById(user.id, {
+          app_metadata: { chat_trial_ends_at: trialEndsAt },
+        })
+        if (result.error || result.data.user?.app_metadata?.chat_trial_ends_at !== trialEndsAt) {
+          return res.status(503).json({ error: "Could not start chat trial. Try again." })
+        }
+      } else if (typeof saved === "number" && Number.isSafeInteger(saved)) {
+        trialEndsAt = saved
+      } else {
+        return res.status(503).json({ error: "Could not verify chat access." })
+      }
+      if (Date.now() >= trialEndsAt) {
+        return res.status(403).json({ code: "chat_trial_expired", trialEndsAt, error: "Your free AI Chat trial has ended." })
+      }
+    }
     const reply = model && token ? await requestAiReply(model, token, messages, page) : null
-    return res.status(200).json(reply ?? replyFromGuide(messages, page))
+    return res.status(200).json({ ...(reply ?? replyFromGuide(messages, page)), trialEndsAt })
   } catch (error) {
     if (error instanceof HttpError) return res.status(error.status).json({ error: error.message })
     console.warn("SurveyTool Assistant request failed")
