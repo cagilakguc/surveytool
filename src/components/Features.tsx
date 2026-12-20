@@ -13,6 +13,7 @@ import {
   Sigma,
   Ruler,
   Shapes,
+  Spline,
 } from "lucide-react"
 
 import type { LucideIcon } from "lucide-react"
@@ -25,6 +26,7 @@ type Feature = {
 }
 
 const features: Feature[] = [
+  { icon: Spline, title: "Auto Linework", description: "Join coded survey shots into strings, outlines and manhole circles, even when they were picked up out of order.", to: "/tools/auto-linework" },
   { icon: Shapes, title: "DXF Hatch & Road Markings", description: "Convert AutoCAD hatches, filled road arrows, symbols and line markings into Trimble TSC5-compatible polylines and linework.", to: "/tools/dxf-hatch-converter" },
   { icon: Database, title: "Leica DBX → DXF", description: "Open a DBX job, review stored points and codes, and choose NZVD2016 or Auckland 1946 heights for supported NZ jobs.", to: "/tools/dbx-to-dxf" },
   { icon: FileText, title: "Trimble JXL → DXF", description: "Convert calculated JobXML grid points to DXF with point labels, feature-code layers and classification filters.", to: "/tools/jxl-to-dxf" },

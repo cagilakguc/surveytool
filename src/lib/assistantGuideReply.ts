@@ -12,6 +12,7 @@ const guideTopics = {
   "/tools/cross-section": ["cross section", "section line", "sections", "chainage interval", "alignment section", "enkesit"],
   "/tools/dxf-hatch-converter": ["hatch", "road marking", "road markings", "filled arrows", "trimble access line markings"],
   "/tools/dbx-to-dxf": ["dbx", "leica dbx", "xcf", "x01"],
+  "/tools/auto-linework": ["auto linework", "linework", "join points", "connect points", "join lines", "connect lines", "draw lines from codes", "manhole circle"],
   "/tools/jxl-to-dxf": ["jxl to dxf", "trimble jxl to dxf", "jobxml to dxf", "calculated grid points"],
   "/tools/contours-to-terrain": ["contour", "contours", "3d terrain", "terrain surface"],
   "/tools/levelling": ["levelling", "leveling", "backsight and foresight", "misclosure", "nivelman"],

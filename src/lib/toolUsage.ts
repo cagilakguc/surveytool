@@ -12,6 +12,7 @@ export const usageTools = [
   "surface_compare",
   "pavement",
   "levelling",
+  "auto_linework",
 ] as const;
 export const usageActions = [
   "import_complete",
@@ -36,7 +37,8 @@ export type UsageDetails = {
     | "geojson"
     | "shapefile"
     | "geopackage"
-    | "xlsx";
+    | "xlsx"
+    | "12da";
   mode?: "plan" | "map" | "3d";
 };
 export type UsageConsent = "allow" | "deny" | "unknown";
@@ -74,6 +76,7 @@ export function makeUsageEvent(
       "shapefile",
       "geopackage",
       "xlsx",
+      "12da",
     ].includes(details.format ?? "")
   )
     params.format = details.format!;
