@@ -21,6 +21,7 @@ import VisitorAnalytics from "./components/VisitorAnalytics"
 import ToolUsageAnalytics from "./components/ToolUsageAnalytics"
 import ProGate from "./components/ProGate"
 
+const LineworkDemo = lazy(() => import("./pages/LineworkDemo"))
 const ConformanceDemo = lazy(() => import("./pages/ConformanceDemo"))
 const AsBuiltCheck = lazy(() => import("./pages/AsBuiltCheck"))
 const LocalProjects = lazy(() => import("./pages/LocalProjects"))
@@ -58,6 +59,7 @@ function App() {
             <Route path="/tools/contours-to-terrain" element={<ProGate tool={tr("Contours to Terrain")}><Suspense fallback={<p role="status" className="p-12 text-cyan-200">{tr("Loading terrain builder…")}</p>}><ContourTerrain /></Suspense></ProGate>} />
             <Route path="/tools/as-built-check" element={<ProGate tool={tr("As-Built Check")}><Suspense fallback={<p className="p-12">{tr("Loading design check…")}</p>}><AsBuiltCheck /></Suspense></ProGate>} />
             <Route path="/projects" element={<Suspense fallback={<p className="p-12">{tr("Loading projects…")}</p>}><LocalProjects /></Suspense>} />
+            <Route path="/linework-demo" element={<Suspense fallback={<p role="status" className="p-12">SurveyTool…</p>}><LineworkDemo /></Suspense>} />
             {["/conformance-demo", "/conformance-demo/viewer", "/conformance-demo/linkedin-en", "/conformance-demo/linkedin-tr"].map(path =>
               <Route key={path} path={path} element={<Suspense fallback={<p role="status" className="p-12">SurveyTool…</p>}><ConformanceDemo /></Suspense>} />
             )}

@@ -52,6 +52,9 @@ export default function Hero() {
       <Link to="/conformance-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-cyan-200 underline-offset-4 hover:underline">
         {turkish ? "18 örnek noktayla LandXML kot kontrolünü dene" : "Try a LandXML level check with 18 sample points"} <span aria-hidden="true">→</span>
       </Link>
+      <Link to="/linework-demo" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-cyan-200 underline-offset-4 hover:underline">
+        {turkish ? "Arazi kodlarının otomatik çizime dönüşmesini izle" : "Watch survey codes turn into linework"} <span aria-hidden="true">→</span>
+      </Link>
     </section>
   )
 }

@@ -1266,6 +1266,7 @@ export const turkish: Readonly<Record<string, string>> = {
   "This 12d archive has no Trimble field codes on its points. Export the survey with its attributes, or use CSV or JXL.": "Bu 12d arşivindeki noktalarda Trimble arazi kodu yok. Ölçümü öznitelikleriyle dışa aktarın veya CSV ya da JXL kullanın.",
   "This compressed file could not be read. Save it again and retry.": "Bu sıkıştırılmış dosya okunamadı. Yeniden kaydedip tekrar deneyin.",
   "This compressed file is too large to open here.": "Bu sıkıştırılmış dosya burada açılamayacak kadar büyük.",
+  "See the free demo first": "Önce ücretsiz demoya bak",
   "This shot is on its own, so there is nothing to join it to.": "Bu nokta tek başına, birleştirilecek başka nokta yok.",
   "This string has too many shots to sort, so they are joined in survey order.": "Bu hatta sıralamak için çok fazla nokta var, ölçüm sırasıyla birleştirildi.",
   "codes": "kod",

@@ -23,3 +23,18 @@ for (const tr of [false,true]) {
   }
   await writeFile(tr ? "dist/conformance-tr.html" : "dist/conformance.html",html)
 }
+
+{
+  const title = "Auto linework demo: survey codes to CAD lines | SurveyTool.io"
+  const message = "Watch coded survey shots become kerb lines, footpaths, ducts and manhole circles, then download the sample DXF. No sign-in or upload."
+  const html = shell
+    .replace(/<title>[^<]*<\/title>/, "<title>" + title + "</title>")
+    .replace(/((?:property="og:title"|name="twitter:title")\s+content=")[^"]+"/g, '$1' + title + '"')
+    .replace(/((?:property="og:description"|name="(?:twitter:)?description")\s+content=")[^"]+"/g, '$1' + message + '"')
+    .replace(/((?:property="og:url"\s+content|rel="canonical"\s+href)=")[^"]+"/g, '$1https://www.surveytool.io/linework-demo"')
+    .replace('<div id="root"></div>', '<div id="root"><article><h1>' + title + '</h1><p>' + message + '</p><a href="/tools/auto-linework">Auto Linework</a></article></div>')
+  for (const [value, n] of [[title, 4], [message, 4], ["surveytool.io/linework-demo", 2]]) {
+    if (html.split(value).length - 1 !== n) throw Error("Check linework demo metadata in the app shell.")
+  }
+  await writeFile("dist/linework.html", html)
+}

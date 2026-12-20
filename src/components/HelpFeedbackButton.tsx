@@ -10,7 +10,7 @@ const assistantEnabled = import.meta.env.VITE_SURVEY_ASSISTANT_ENABLED === "true
 export default function HelpFeedbackButton() {
   const tr = useTranslation()
   const { pathname } = useLocation()
-  const demo = pathname.startsWith("/conformance-demo")
+  const demo = pathname.startsWith("/conformance-demo") || pathname === "/linework-demo"
   const showHelpLink = pathname !== "/help"
   if (!showHelpLink && !assistantEnabled) return null
   return (

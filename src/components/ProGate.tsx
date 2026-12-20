@@ -72,6 +72,7 @@ function Paywall({ tool, signedIn, returnPath }: { tool: string; signedIn: boole
             </div>
           )}
           <p className="mt-4 text-xs leading-5 text-slate-400">{tr("Your card is charged automatically when the trial ends unless you cancel first. By starting a trial you agree to the")} <Link to="/terms" className="underline hover:text-white">{tr("Terms")}</Link> {tr("and")} <Link to="/refunds" className="underline hover:text-white">{tr("Refund & Cancellation Policy")}</Link>.</p>
+          {returnPath === "/tools/auto-linework" && <p className="mt-5 text-sm"><Link to="/linework-demo" className="text-cyan-300 hover:underline">{tr("See the free demo first")}</Link></p>}
           {message && <p role="alert" className="mt-5 text-sm text-amber-200">{message}</p>}
           <p className="mt-8 text-sm text-slate-400"><Link to="/tools/csv-to-dxf" className="text-cyan-300 hover:underline">{tr("CSV to DXF")}</Link> {tr("and")} <Link to="/downloads" className="text-cyan-300 hover:underline">{tr("Auto Resection")}</Link> {tr("are free without an account.")}</p>
         </div>

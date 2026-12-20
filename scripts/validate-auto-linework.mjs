@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { demoShots, drawDemo, shuffleShots } from "../src/lib/lineworkDemo.ts"
 import { parseArchive } from "../src/lib/lineworkArchive.ts"
 import { buildLinework, defaultLineRule, exampleLinePoints, fitCircle, listLineCodes, shortestOrder, splitLineCode } from "../src/lib/autoLinework.ts"
 
@@ -173,6 +174,15 @@ const vertexOf = (id, code, time) => `attributes {\n group {\n attributes {\n te
 const archive = parseArchive(`// x\nmodel "M"\nstring super {\n name "ITS CONDUIT OR CABLE"\n breakline line\n colour magenta\n data_3d {\n 5 6 null\n 1 2 3\n }\n point_data {\n "b" "a"\n }\n vertex_attribute_data {\n ${vertexOf("b", "UX1", "2026-01-01T10:00:09")}\n ${vertexOf("a", "UX1", "2026-01-01T10:00:01")}\n }\n}\nstring super {\n name "BY HAND"\n data_3d {\n 1 2 3\n 5 6 7\n }\n}`)
 assert.deepEqual(archive.points, [{ id: "a", easting: 1, northing: 2, elevation: 3, code: "UX1" }, { id: "b", easting: 5, northing: 6, elevation: null, code: "UX1" }])
 assert.equal(archive.skipped, 0); assert.equal(archive.codes.UX.rule.pieces, "join"); assert.throws(() => parseArchive("model"), /field codes/)
+// The public demo promises the same drawing in any order.
+const street = demoShots(), outline = (shots) => drawDemo(shots).flatMap((f) => {
+  const ids = f.points.map((i) => shots[i].id)
+  return f.kind === "line" ? [...ids.slice(1).map((id, i) => [ids[i], id]), ...(f.closed ? [[ids.at(-1), ids[0]]] : [])].map((pair) => pair.sort().join("-")) : [f.kind + ids.sort()]
+}).sort()
+assert.equal(drawDemo(street).length, 9)
+// The tactile corner shot twice may use either shot.
+const twice = street.filter((p) => p.code === "TP").map((p) => p.id), steady = (list) => list.map((name) => name.replaceAll(twice[4], twice[0]).split("-").sort().join("-")).sort()
+for (let seed = 2; seed < 202; seed++) assert.deepEqual(steady(outline(shuffleShots(street, seed))), steady(outline(street)), `demo order ${seed}`)
 const started = performance.now()
 const big = shuffle(Array.from({ length: 1200 }, (_, i) => ({ x: i * 5, y: 40 * Math.sin(i / 30) }))), order = shortestOrder(big, false).map((i) => big[i].x)
 const length = order.reduce((s, x, i) => s + (i ? Math.abs(x - order[i - 1]) : 0), 0)
