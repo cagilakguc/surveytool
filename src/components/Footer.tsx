@@ -1,10 +1,11 @@
-import { useTranslation } from "../i18n/language"
+import { useTranslation, useLanguage } from "../i18n/language"
 import { Link } from "react-router-dom"
 
 import LogoMark from "./LogoMark"
 
 export default function Footer() {
   const tr = useTranslation()
+  const language = useLanguage()
   const year = new Date().getFullYear()
 
   return (
@@ -53,6 +54,7 @@ export default function Footer() {
             <span>© {year} {tr("SurveyTool.io. Built for modern survey workflows.")}</span>
             <span className="flex flex-wrap gap-x-5 gap-y-2">
               <Link className="transition hover:text-white" to="/terms">{tr("Terms")}</Link>
+              <Link className="transition hover:text-white" to="/email-preferences">{language === "tr" ? "Abonelikten çık ve şikâyet bildir" : "Unsubscribe & report email"}</Link>
               <Link className="transition hover:text-white" to="/privacy">{tr("Privacy")}</Link>
               <Link className="transition hover:text-white" to="/refunds">{tr("Refunds & cancellation")}</Link>
             </span>

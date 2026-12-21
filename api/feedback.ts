@@ -21,8 +21,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (Number(req.headers["content-length"] || 0) > 8192) return res.status(413).json({ error: "This feedback is too long." })
 
+  const action = req.body?.emailRequest
   let feedback
-  try { feedback = parseFeedback(req.body) }
+  let folder = ""
+  try {
+    if (action === "unsubscribe") {
+      feedback = parseFeedback({ tone: "negative", topic: "General", message: "Unsubscribe", email: req.body.email })
+      if (!feedback.email) throw new Error("Enter your email address.")
+      feedback.email = feedback.email.toLowerCase()
+      folder = "email-opt-outs"
+    } else if (action === "complaint") {
+      feedback = parseFeedback({ tone: "negative", topic: "General", message: req.body.message })
+      if (feedback.message.length > 1000) throw new Error("Report too long.")
+      folder = "email-complaints"
+    } else if (action !== undefined) {
+      throw new Error("Invalid email request.")
+    } else {
+      feedback = parseFeedback(req.body)
+    }
+  }
   catch (error) { return res.status(400).json({ error: error instanceof Error ? error.message : "Please check your feedback." }) }
   if (!url || !key) return res.status(503).json({ error: "Private feedback is temporarily unavailable. You can use the public GitHub feedback option below." })
 
@@ -60,7 +77,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const id = randomUUID()
     const sentAt = new Date().toISOString()
     const record = { id, sentAt, tone: feedback.tone, topic: feedback.topic, message: feedback.message, ...(feedback.email ? { email: feedback.email } : {}) }
-    const saved = await storage.from(bucketName).upload(`${sentAt.slice(0, 10)}/${id}.json`, Buffer.from(JSON.stringify(record)), { contentType: "application/json", upsert: false })
+    const saved = await storage.from(bucketName).upload(`${folder || sentAt.slice(0, 10)}/${id}.json`, Buffer.from(JSON.stringify(record)), { contentType: "application/json", upsert: false })
     if (saved.error) throw saved.error
     return res.status(201).json({ received: true, id })
   } catch {

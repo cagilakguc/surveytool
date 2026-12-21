@@ -14,6 +14,7 @@ import CoordinateConverter from "./pages/CoordinateConverter"
 import NotFound from "./pages/NotFound"
 import Auth from "./pages/Auth"
 import { signupPaths } from "./lib/accountLinks"
+import EmailPreferences from "./pages/EmailPreferences"
 import Help from "./pages/Help"
 import HelpFeedbackButton from "./components/HelpFeedbackButton"
 import { AuthProvider } from "./context/AuthContext"
@@ -64,6 +65,7 @@ function App() {
             {["/conformance-demo", "/conformance-demo/viewer", "/conformance-demo/linkedin-en", "/conformance-demo/linkedin-tr"].map(path =>
               <Route key={path} path={path} element={<Suspense fallback={<p role="status" className="p-12">SurveyTool…</p>}><ConformanceDemo /></Suspense>} />
             )}
+            <Route path="/email-preferences" element={<EmailPreferences />} />
             <Route path="/help" element={<Help />} />
             <Route path="/terms" element={<Suspense fallback={null}><Legal doc="terms" /></Suspense>} />
             <Route path="/privacy" element={<Suspense fallback={null}><Legal doc="privacy" /></Suspense>} />
