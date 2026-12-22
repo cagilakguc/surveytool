@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { networkFromJobXml, mergeCoordinates, approximatePoints, circularMeanDeg } from "../src/lib/networkFromJobXml.ts";
+import { networkFromJobXml, jobXmlToRaw, mergeCoordinates, approximatePoints, circularMeanDeg } from "../src/lib/networkFromJobXml.ts";
+import { preAnalyse } from "../src/lib/networkPreAnalysis.ts";
 import { adjustNetwork } from "../src/lib/networkAdjustment.ts";
 
 const DEG = 180 / Math.PI;
@@ -82,7 +83,8 @@ const built = networkFromJobXml(data, {
 });
 assert.equal(built.dropped.length, 0, built.dropped.join("; "));
 const slopes = built.observations.filter((o) => o.kind === "slope");
-assert.equal(slopes.length, 4, "two occupations with two targets each give four slope observations");
+assert.equal(slopes.length, 8, "every reading is kept: two occupations × two targets × two faces");
+assert.equal(new Set(built.observations.filter((o) => o.kind === "direction").map((o) => o.set)).size, 2, "one direction set per occupation");
 const adjusted = adjustNetwork(built.points, built.observations, precision, {});
 const p3 = adjusted.points.find((p) => p.id === "P3");
 assert.ok(Math.abs(p3.easting - P3.easting) < 0.002, `P3 easting ${p3.easting}`);
@@ -95,14 +97,19 @@ const extra = [row(extraId, "P1", "P3", readingsP1.P3, "Face1", HI, HT), row(ext
 const built2 = networkFromJobXml({ ...data, observations: [...observations, ...extra] }, {
   aliases: new Map(), excludedSetups: new Set(), coordinates: built.points, precision, includeDeleted: false,
 });
-assert.equal(built2.observations.filter((o) => o.kind === "slope").length, 5, "the repeated occupation adds its own slope");
+assert.equal(built2.observations.filter((o) => o.kind === "slope").length, 10, "the repeated occupation adds its own readings");
+assert.equal(new Set(built2.observations.filter((o) => o.kind === "direction").map((o) => o.set)).size, 3, "the repeated occupation has its own orientation");
+const adjusted2 = adjustNetwork(built2.points, built2.observations, precision, {});
+assert.ok(adjusted2.sigma0 < 0.1, `sigma0 ${adjusted2.sigma0}`);
 
-// --- 4. Excluded setup and missing coordinates are reported ------------------------
+// --- 4. Excluded setup is reported; a point with no coordinates is computed, not dropped ---
 const built3 = networkFromJobXml(data, {
   aliases: new Map(), excludedSetups: new Set(["P2"]), coordinates: table, precision, includeDeleted: false,
 });
 assert.ok(built3.dropped.some((d) => d.includes("P2") && d.includes("excluded")));
-assert.ok(built3.dropped.some((d) => d.includes("P3") && d.includes("no coordinates")));
+assert.deepEqual(built3.autoPoints, ["P3"]);
+const p3auto = built3.points.find((p) => p.id === "P3");
+assert.ok(Math.hypot(p3auto.easting - P3.easting, p3auto.northing - P3.northing) < 1e-3, "P3 approximated from the readings");
 
 // --- 5. Table entries win over approximate values ----------------------------------
 const approx = approximatePoints({
@@ -128,5 +135,24 @@ const withAlias = networkFromJobXml(data, {
 });
 assert.ok(!withAlias.points.some((p) => p.id === "P3ALT"), "alias name is not an unknown point");
 assert.ok(adjustNetwork(withAlias.points, withAlias.observations, precision, {}), "adjustment still solves");
+
+// --- 7. Field book readings go through the shared pre-check: a wrong target height is found ---
+{
+  const id = `rec${recordSeq++}`;
+  const rows = [];
+  for (let i = 0; i < 4; i++) rows.push(row(id, "P1", "P2", readingsP1.P2, i % 2 ? "Face2" : "Face1", HI, HT));
+  // Same physical prism, but recorded 40 mm lower in two readings.
+  rows.push(row(id, "P1", "P2", readingsP1.P2, "Face1", HI, HT - 0.04));
+  rows.push(row(id, "P1", "P2", readingsP1.P2, "Face2", HI, HT - 0.04));
+  const raw = jobXmlToRaw({ ...data, observations: rows });
+  assert.equal(raw.readings.length, 6);
+  assert.ok(raw.readings.every((r) => r.vz < 200), "face II reduced to face I");
+  const check = preAnalyse(
+    raw.readings.map((r) => ({ key: String(r.lineNumber), setup: r.setup, target: r.target, rawSetup: r.setup, rawTarget: r.target, hz: r.hz, vz: r.vz, sd: r.sd, hi: r.hi, ht: r.ht })),
+    { angleSec: 1, zenithSec: 1, distanceConstantM: 0.001, distancePpm: 1.5, centeringM: 0.001, heightM: 0.001 },
+  );
+  const group = check.lines[0].heightGroups[0];
+  assert.ok(group && group.suspicious && Math.abs(group.recordedDifferenceMm - 40) < 0.5, "height record suspected in a field book");
+}
 
 console.log("validate-network-jxl: all checks passed");

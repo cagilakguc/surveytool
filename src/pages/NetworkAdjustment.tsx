@@ -21,7 +21,7 @@ import { parseStarnetRaw } from "../lib/starnetRaw"
 import type { RawTraverse } from "../lib/starnetRaw"
 import { parseJobXmlObservations } from "../lib/jobXmlObservations"
 import type { ObservationData } from "../lib/observationModel"
-import { approximatePoints, mergeCoordinates, networkFromJobXml } from "../lib/networkFromJobXml"
+import { approximatePoints, jobXmlToRaw, mergeCoordinates } from "../lib/networkFromJobXml"
 import { buildTraverseChain } from "../lib/traverseChain"
 import { parseRawCsv, pairsToCsv, readingsToCsv } from "../lib/rawCsv"
 import { checkTraverseClosure } from "../lib/traverseClosure"
@@ -42,7 +42,6 @@ const copy = {
     jxlChain: "Detected traverse chain",
     jxlChainClosed: "closed",
     jxlChainOpen: "open",
-    jxlClosureNote: "Traverse closure is not run from a field book yet. Use a raw traverse file for closure.",
     csvHint:
       "CSV columns: setup, target, hz, vz, sd, hi, ht (required); face, ppm (optional). Angles in gon, distances in metres. Comma or semicolon separated.",
     downloadReadings: "Download readings (CSV)",
@@ -192,7 +191,6 @@ const copy = {
     jxlChain: "Algılanan poligon zinciri",
     jxlChainClosed: "kapalı",
     jxlChainOpen: "açık",
-    jxlClosureNote: "Saha defterinden poligon kapanış kontrolü henüz yapılmıyor. Kapanış için ham poligon dosyasını kullanın.",
     csvHint:
       "CSV sütunları: setup (istasyon), target (hedef), hz, vz, sd, hi, ht zorunlu; face (yüz), ppm isteğe bağlı. Açılar gon, mesafeler metre. Virgül veya noktalı virgülle ayrılabilir.",
     downloadReadings: "Ölçüleri indir (CSV)",
@@ -480,25 +478,19 @@ export default function NetworkAdjustment() {
   const runAdjustment = (excluded: Set<string> = excludedReadings) => {
     setError(null)
     try {
-      const coordinates = parseCoordinateTable(coordinatesText)
+      let coordinates = parseCoordinateTable(coordinatesText)
       const aliases = parseAliases(aliasText)
       const excludedSetups = new Set(
         excludedText.split(",").map((s) => s.trim()).filter(Boolean),
       )
+      // A field book goes through exactly the same model as a raw file. The controller's
+      // stored coordinates are free starting values for points not in the table.
+      if (!jobXml && !rawText.trim()) throw new Error("Load or paste a raw traverse file first.")
+      const raw = jobXml ? jobXmlToRaw(jobXml) : looksLikeCsv(rawText, fileName) ? parseRawCsv(rawText) : parseStarnetRaw(rawText)
       if (jobXml) {
-        const merged = mergeCoordinates(coordinates, approximatePoints(jobXml))
-        const built = networkFromJobXml(jobXml, { aliases, excludedSetups, coordinates: merged, precision, includeDeleted: false })
-        const adjustment = adjustNetwork(built.points, built.observations, precision, adjustmentOptions)
-        const emptyRaw: RawTraverse = {
-          readings: [],
-          pairs: [],
-          qc: { job: fileName, readingCount: 0, headerCorrectionAnomalies: [], skippedLines: [], unpairedFaces: [] },
-        }
-        setRun({ raw: emptyRaw, built, adjustment, closure: null, closureError: null, pre: null, rerun: null })
-        return
+        raw.qc.job = fileName
+        coordinates = mergeCoordinates(coordinates, approximatePoints(jobXml))
       }
-      if (!rawText.trim()) throw new Error("Load or paste a raw traverse file first.")
-      const raw = looksLikeCsv(rawText, fileName) ? parseRawCsv(rawText) : parseStarnetRaw(rawText)
       const options = { aliases, excludedSetups, coordinates, precision, refractionK }
       const built = buildNetworkInput(raw, { ...options, excludedReadings: excluded })
       const pre = preAnalyse(
@@ -644,7 +636,6 @@ export default function NetworkAdjustment() {
             <input type="file" accept=".txt,.csv,.jxl,.xml" className="sr-only" onChange={onFile} />
           </label>
           {jobXml && <JobXmlChain data={jobXml} t={t} />}
-          {jobXml && traverseEnabled && <p className="mt-3 text-xs text-amber-200">{t.jxlClosureNote}</p>}
           <p className="mt-4 text-xs text-slate-500">{t.orPaste}</p>
           <p className="mt-1 text-xs text-slate-500">{t.csvHint}</p>
           <textarea

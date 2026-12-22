@@ -1,19 +1,21 @@
 /**
- * Builds network adjustment observations straight from a JobXML field book.
+ * Network adjustment input from a JobXML field book.
  *
- * Each occupation (one setup of the instrument) is handled on its own. Angles only
- * relate targets seen from the same occupation, so the orientation of one occupation
- * never mixes with another. Repeated occupations of the same station therefore add
- * their own observations instead of being dropped.
+ * Each occupation (one setup of the instrument) is its own direction set with its own
+ * Hz orientation, so repeated occupations of the same station add their readings
+ * instead of being dropped, and orientations never mix.
  *
  * Coordinates are fixed only where the coordinate table says so. Points that are not in
  * the table take the controller's stored coordinates as approximate starting values and
- * stay free.
+ * stay free; points the controller has no coordinates for are computed from the readings.
  */
 
 import type { ObservationData, JobObservation } from "./observationModel"
-import type { NetworkObservation, NetworkPoint } from "./networkAdjustment"
+import type { NetworkPoint } from "./networkAdjustment"
+import { buildNetworkInput } from "./networkFromRaw"
 import type { BuildOptions, BuiltNetwork } from "./networkFromRaw"
+import { averageReadings } from "./starnetRaw"
+import type { RawQc, RawReading, RawTraverse } from "./starnetRaw"
 
 const RAD = Math.PI / 180
 const DEG = 180 / Math.PI
@@ -29,7 +31,6 @@ export function circularMeanDeg(values: number[]): number {
   return (((Math.atan2(sin, cos) * DEG) % 360) + 360) % 360
 }
 
-const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length
 
 /** Face I equivalent horizontal and zenith angles, both in degrees. */
 function faceOneEquivalent(o: JobObservation): { hzDeg: number; vDeg: number } {
@@ -38,12 +39,6 @@ function faceOneEquivalent(o: JobObservation): { hzDeg: number; vDeg: number } {
   }
   return { hzDeg: o.hzDeg, vDeg: o.vDeg }
 }
-
-type Occupation = {
-  setupRecordId: string;
-  setupName: string;
-  observations: JobObservation[];
-};
 
 /** Coordinates the controller stored for each name. Used only as approximate values. */
 export function approximatePoints(data: ObservationData): NetworkPoint[] {
@@ -63,117 +58,65 @@ export function mergeCoordinates(table: NetworkPoint[], approximate: NetworkPoin
   return [...table, ...approximate.filter((p) => !ids.has(p.id))]
 }
 
+/**
+ * Turns a field book into the same reading list as a Starnet or CSV raw file, so that
+ * a JXL goes through exactly the same model: every single reading, one Hz orientation
+ * per occupation, approximate coordinates, pre-check and robust estimation.
+ * Angles are converted to gon and face II readings are reduced to face I.
+ */
+export function jobXmlToRaw(data: ObservationData, includeDeleted = false): RawTraverse {
+  const qc: RawQc = {
+    job: "",
+    readingCount: 0,
+    headerCorrectionAnomalies: [],
+    skippedLines: [],
+    unpairedFaces: [],
+    recoveredLines: [],
+  }
+  const session = new Map<string, number>()
+  const readings: RawReading[] = []
+  const toGon = 400 / 360
+  data.observations.forEach((o, index) => {
+    if (o.deleted && !includeDeleted) return
+    if (!o.setupName || !o.target) return
+    if (![o.hzDeg, o.vDeg, o.instrumentHeightM, o.targetHeightM].every(Number.isFinite)) {
+      qc.skippedLines.push({ lineNumber: o.observationNumber || index + 1, text: `${o.setupName} → ${o.target}: angle or height missing` })
+      return
+    }
+    if (!session.has(o.setupRecordId)) session.set(o.setupRecordId, session.size + 1)
+    const reduced = faceOneEquivalent(o)
+    readings.push({
+      setup: o.setupName,
+      target: o.target,
+      hz: ((reduced.hzDeg % 360) + 360) % 360 * toGon,
+      vz: reduced.vDeg * toGon,
+      sd: Number.isFinite(o.slopeM) && o.slopeM > 0 ? o.slopeM : 0,
+      hi: o.instrumentHeightM,
+      ht: o.targetHeightM,
+      face: o.face === "Face2" ? 2 : 1,
+      ppm: null,
+      // Unique key shown in the readings table: the field book observation number when it has one.
+      lineNumber: o.observationNumber || index + 1,
+      session: session.get(o.setupRecordId)!,
+    })
+  })
+  const seen = new Set<number>()
+  if (readings.some((r) => (seen.has(r.lineNumber) ? true : (seen.add(r.lineNumber), false)))) {
+    readings.forEach((r, i) => { r.lineNumber = i + 1 })
+  }
+  qc.readingCount = readings.length
+  return { readings, pairs: averageReadings(readings, qc), qc }
+}
+
+/**
+ * Builds network adjustment observations from a JobXML field book with the same model
+ * as raw Starnet / CSV files. Table entries win; the controller's stored coordinates
+ * are used as free approximate values for everything else.
+ */
 export function networkFromJobXml(
   data: ObservationData,
   options: BuildOptions & { includeDeleted: boolean },
 ): BuiltNetwork {
-  const { aliases, excludedSetups, coordinates, includeDeleted } = options
-  const canonical = (name: string) => aliases.get(name) ?? name
-  const known = new Set(coordinates.map((p) => p.id))
-  const dropped: string[] = []
-  const warnings: string[] = []
-
-  const usable = data.observations.filter((o) => includeDeleted || !o.deleted)
-
-  // One group per occupation, in the order the setups were made.
-  const occupations = new Map<string, Occupation>()
-  for (const o of usable) {
-    const group = occupations.get(o.setupRecordId)
-    if (group) group.observations.push(o)
-    else occupations.set(o.setupRecordId, { setupRecordId: o.setupRecordId, setupName: o.setupName, observations: [o] })
-  }
-
-  const observations: NetworkObservation[] = []
-
-  for (const occupation of [...occupations.values()]) {
-    if (excludedSetups.has(occupation.setupName)) {
-      dropped.push(`setup ${occupation.setupName} excluded by user`)
-      continue
-    }
-    const station = canonical(occupation.setupName)
-    if (!known.has(station)) {
-      dropped.push(`setup ${occupation.setupName} has no coordinates`)
-      continue
-    }
-
-    // Mean of every reading to each target within this occupation.
-    const byTarget = new Map<string, JobObservation[]>()
-    for (const o of occupation.observations) {
-      const target = canonical(o.target)
-      if (target === station) continue
-      const list = byTarget.get(target)
-      if (list) list.push(o)
-      else byTarget.set(target, [o])
-    }
-
-    const targets: Array<{ name: string; hzDeg: number; vDeg: number; slopeM: number; hi: number; ht: number }> = []
-    for (const [name, list] of byTarget) {
-      if (!known.has(name)) {
-        dropped.push(`target ${name} from ${occupation.setupName} has no coordinates`)
-        continue
-      }
-      const reduced = list.map(faceOneEquivalent)
-      targets.push({
-        name,
-        hzDeg: circularMeanDeg(reduced.map((r) => r.hzDeg)),
-        vDeg: mean(reduced.map((r) => r.vDeg)),
-        slopeM: mean(list.map((o) => o.slopeM)),
-        hi: mean(list.map((o) => o.instrumentHeightM)),
-        ht: mean(list.map((o) => o.targetHeightM)),
-      })
-    }
-
-    for (const target of targets) {
-      observations.push({
-        kind: "slope",
-        from: station,
-        to: target.name,
-        instrumentHeight: target.hi,
-        targetHeight: target.ht,
-        slopeDistance: target.slopeM,
-      })
-      observations.push({
-        kind: "zenith",
-        from: station,
-        to: target.name,
-        instrumentHeight: target.hi,
-        targetHeight: target.ht,
-        zenithDeg: target.vDeg,
-      })
-    }
-
-    // Horizontal angles between every pair of targets seen from this occupation.
-    for (let i = 0; i < targets.length; i++) {
-      for (let j = i + 1; j < targets.length; j++) {
-        observations.push({
-          kind: "angle",
-          station,
-          backsight: targets[i].name,
-          foresight: targets[j].name,
-          angleDeg: (((targets[j].hzDeg - targets[i].hzDeg) % 360) + 360) % 360,
-        })
-      }
-    }
-  }
-
-  if (observations.length === 0) {
-    warnings.push("No field book observations matched the coordinate table. Check the point names and aliases.")
-  }
-
-  // A free point that no observation uses leaves its coordinates undetermined, so it is left out.
-  // Points named only by an alias are replaced by their canonical name and are left out silently.
-  const used = new Set<string>()
-  for (const o of observations) {
-    if (o.kind === "angle") used.add(o.station).add(o.backsight).add(o.foresight)
-    else if (o.kind === "direction") used.add(o.station).add(o.target)
-    else used.add(o.from).add(o.to)
-  }
-  const points = coordinates
-    .filter((p) => {
-      if (p.fixedHorizontal || p.fixedHeight || used.has(p.id)) return true
-      if (!aliases.has(p.id)) dropped.push(`point ${p.id} has no observations and is left out`)
-      return false
-    })
-    .map((p) => ({ ...p }))
-  return { points, observations, dropped, warnings, autoPoints: [], datumPoints: [], readings: [] }
+  const raw = jobXmlToRaw(data, options.includeDeleted)
+  return buildNetworkInput(raw, options)
 }
