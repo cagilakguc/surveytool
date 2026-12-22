@@ -69,6 +69,8 @@ export const turkish: Readonly<Record<string, string>> = {
   "AI receives your message and current tool page. Remove private project details before sending.": "Mesajınız ve açık olan araç sayfası yapay zekâya iletilir. Göndermeden önce gizli proje bilgilerini çıkarın.",
   "Sign in to ask about tools, file imports and survey checks.": "Araçlar, dosya aktarımı ve ölçü kontrolleri hakkında soru sormak için giriş yapın.",
   "Sign in": "Giriş yap",
+  "Free for everyone until": "Herkese ücretsiz, son gün:",
+  "No account or card needed.": "Hesap ya da kart gerekmez.",
   "Create a free account | SurveyTool.io": "Ücretsiz hesap oluştur – SurveyTool.io",
   "Free account. No payment card required.": "Hesap açmak ücretsiz. Kart bilgisi gerekmez.",
   "Account services are temporarily unavailable. Please try again later.": "Hesap servisine şu an ulaşılamıyor. Lütfen daha sonra tekrar deneyin.",

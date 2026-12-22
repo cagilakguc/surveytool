@@ -22,6 +22,11 @@ export type RawReading = {
   /** Atmospheric ppm from the most recent header, if present. */
   ppm: number | null;
   lineNumber: number;
+  /**
+   * Instrument setup counter: increases at every setup line (DB in Starnet, or
+   * a change of setup name in CSV). Each session has its own Hz orientation.
+   */
+  session: number;
 };
 
 export type RawQc = {
@@ -33,6 +38,11 @@ export type RawQc = {
   skippedLines: Array<{ lineNumber: number; text: string }>;
   /** Setup and target pairs where the number of face I and face II readings differ. */
   unpairedFaces: Array<{ setup: string; target: string; face1: number; face2: number }>;
+  /**
+   * Measurement lines that the export glued onto the end of a "#" comment line,
+   * e.g. "#  Point  HZ ... | DM TRAV20A ...". They are read, not skipped.
+   */
+  recoveredLines?: number[];
 };
 
 export type RawPair = {
@@ -88,14 +98,27 @@ export function parseStarnetRaw(text: string): RawTraverse {
     headerCorrectionAnomalies: [],
     skippedLines: [],
     unpairedFaces: [],
+    recoveredLines: [],
   };
   const readings: RawReading[] = [];
   let setup: string | null = null;
+  let session = 0;
   let ppm: number | null = null;
 
-  text.split(/\r?\n/).forEach((line, index) => {
+  text.split(/\r?\n/).forEach((original, index) => {
     const lineNumber = index + 1;
+    let line = original;
     if (!line.trim()) return;
+
+    // Some Leica exports glue the next measurement onto the column-header comment:
+    // "#  Point  HZ  SD  VZ  HI / HT  # ... | DM  TRAV20A  14.135518 ...".
+    if (line.trimStart().startsWith("#") && line.includes("|")) {
+      const after = line.slice(line.indexOf("|") + 1).trim();
+      if (/^(DB|DM|DE)\b/.test(after)) {
+        line = after;
+        if (!after.startsWith("DE")) qc.recoveredLines!.push(lineNumber);
+      }
+    }
 
     const job = JOB_RE.exec(line);
     if (job?.groups) {
@@ -114,7 +137,8 @@ export function parseStarnetRaw(text: string): RawTraverse {
 
     const db = DB_RE.exec(line);
     if (db?.groups) {
-      setup = db.groups.setup;
+      setup = db.groups.setup.trim().split(/\s+/).join(" ");
+      session++;
       return;
     }
 
@@ -139,6 +163,7 @@ export function parseStarnetRaw(text: string): RawTraverse {
         face,
         ppm,
         lineNumber,
+        session,
       });
       return;
     }

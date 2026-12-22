@@ -101,6 +101,9 @@ export function parseRawCsv(text: string): RawTraverse {
     unpairedFaces: [],
   };
   const readings: RawReading[] = [];
+  // A CSV has no setup lines: a new instrument session starts whenever the setup name changes.
+  let session = 0;
+  let lastSetup: string | null = null;
   const cell = (cells: string[], key: ColumnKey) => {
     const index = columns[key];
     return index === undefined ? undefined : cells[index];
@@ -141,6 +144,10 @@ export function parseRawCsv(text: string): RawTraverse {
     }
 
     const reduced = face === 2 ? reduceFaceTwo(hzRaw, vzRaw) : { hz: hzRaw, vz: vzRaw };
+    if (setup !== lastSetup) {
+      session++;
+      lastSetup = setup;
+    }
     readings.push({
       setup,
       target,
@@ -152,6 +159,7 @@ export function parseRawCsv(text: string): RawTraverse {
       face,
       ppm: Number.isFinite(ppmValue) ? ppmValue : null,
       lineNumber,
+      session,
     });
   });
 

@@ -1,4 +1,4 @@
-import { useTranslation } from "../i18n/language"
+import { useLanguage, useTranslation } from "../i18n/language"
 import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
@@ -9,9 +9,15 @@ import { useAuth } from "../context/AuthContext"
 import { TRIAL_DAYS, billingEnabled, openBilling, proPrices } from "../lib/billing"
 import type { BillingInterval } from "../lib/billing"
 
-/** Shows the tool to Pro (or trialling) accounts and an upgrade card to everyone else. */
-export default function ProGate({ tool, children }: { tool: string; children: ReactNode }) {
+/**
+ * Shows the tool to Pro (or trialling) accounts and an upgrade card to everyone else.
+ * With `freeUntil` (an ISO date-time) the tool is open to everyone until that moment,
+ * with a short banner saying so.
+ */
+export default function ProGate({ tool, children, freeUntil }: { tool: string; children: ReactNode; freeUntil?: string }) {
   const tr = useTranslation()
+  const freeEnds = freeUntil ? new Date(freeUntil) : null
+  const isFreeWeek = freeEnds !== null && Date.now() < freeEnds.getTime()
   const { configured, loading, profile, refreshProfile, user } = useAuth()
   const location = useLocation()
   const justPaid = new URLSearchParams(location.search).get("upgrade") === "success"
@@ -24,12 +30,24 @@ export default function ProGate({ tool, children }: { tool: string; children: Re
     return () => window.clearTimeout(timer)
   }, [justPaid, user, profile?.plan, waited, refreshProfile])
 
+  if (isFreeWeek && profile?.plan !== "pro") return <><FreeBanner tool={tool} ends={freeEnds} />{children}</>
   if (!billingEnabled || !configured) return <>{children}</>
   if (loading || (user && !profile)) return <p role="status" className="relative z-10 p-12 text-cyan-200">{tr("Checking your plan…")}</p>
   if (profile?.plan === "pro") return <>{children}</>
   if (justPaid && waited < 10) return <p role="status" className="relative z-10 p-12 text-cyan-200">{tr("Activating SurveyTool Pro…")}</p>
 
   return <Paywall tool={tool} signedIn={Boolean(user)} returnPath={location.pathname} />
+}
+
+function FreeBanner({ tool, ends }: { tool: string; ends: Date }) {
+  const tr = useTranslation()
+  const language = useLanguage()
+  const date = ends.toLocaleDateString(language === "tr" ? "tr-TR" : "en-NZ", { day: "numeric", month: "long", year: "numeric", timeZone: "Pacific/Auckland" })
+  return (
+    <div className="relative z-20 border-b border-emerald-300/30 bg-emerald-400/10 px-6 py-2.5 text-center text-sm text-emerald-100">
+      <b>{tool}</b> · {tr("Free for everyone until")} {date} · {tr("No account or card needed.")}
+    </div>
+  )
 }
 
 function Paywall({ tool, signedIn, returnPath }: { tool: string; signedIn: boolean; returnPath: string }) {

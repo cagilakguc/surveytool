@@ -165,6 +165,7 @@ export function networkFromJobXml(
   const used = new Set<string>()
   for (const o of observations) {
     if (o.kind === "angle") used.add(o.station).add(o.backsight).add(o.foresight)
+    else if (o.kind === "direction") used.add(o.station).add(o.target)
     else used.add(o.from).add(o.to)
   }
   const points = coordinates
@@ -174,5 +175,5 @@ export function networkFromJobXml(
       return false
     })
     .map((p) => ({ ...p }))
-  return { points, observations, dropped, warnings }
+  return { points, observations, dropped, warnings, autoPoints: [], datumPoints: [], readings: [] }
 }

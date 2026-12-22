@@ -15,6 +15,8 @@ import {
   parseCoordinateTable,
 } from "../lib/networkFromRaw"
 import type { BuiltNetwork } from "../lib/networkFromRaw"
+import { preAnalyse } from "../lib/networkPreAnalysis"
+import type { PreAnalysis } from "../lib/networkPreAnalysis"
 import { parseStarnetRaw } from "../lib/starnetRaw"
 import type { RawTraverse } from "../lib/starnetRaw"
 import { parseJobXmlObservations } from "../lib/jobXmlObservations"
@@ -32,7 +34,7 @@ const copy = {
     back: "Back to tools",
     title: "Network Adjustment (3D)",
     intro:
-      "Adjust a total-station network from a Leica or Trimble raw traverse file. Heights are included. Calculations run in your browser; no data is uploaded.",
+      "Adjust a total-station network from a Leica or Trimble raw traverse file. Heights are included. Every reading is checked and can be left out on its own. Calculations run in your browser; no data is uploaded.",
     disclaimer:
       "Results are for checking and must be reviewed by a qualified surveyor before use in design or construction decisions.",
     language: "Language",
@@ -48,7 +50,7 @@ const copy = {
     orPaste: "or paste the raw text",
     loaded: "Loaded",
     coordinates: "Coordinates (id, easting, northing, elevation, fixed)",
-    coordinatesHint: "Fixed: XYZ, XY, Z, or blank for free. Header line is optional.",
+    coordinatesHint: "Fixed: XYZ, XY, Z, or blank for free. Header line is optional. Points that are not listed are added automatically.",
     aliases: "Name aliases (RAW = NAME, one per line)",
     aliasesHint: "Use this when the same physical point is written under two names.",
     excluded: "Excluded setups (comma separated)",
@@ -107,12 +109,82 @@ const copy = {
     warningsTitle: "Warnings",
     showingFirst: "Showing the first 300 observations.",
     none: "None",
+    model: "Model",
+    refraction: "Earth curvature and refraction",
+    refractionK: "Refraction coefficient k",
+    centeringInstrument: "Instrument centring (mm)",
+    centeringTarget: "Target centring (mm)",
+    heightSigma: "HI / HT measurement σ (mm)",
+    method: "Estimation",
+    methodRobust: "Robust (Danish), recommended",
+    methodClassic: "Classic least squares",
+    modelNote: "Every single reading is used. Each setup has its own Hz orientation, so repeated rounds and re-setups all count. Points missing from the coordinate table get approximate coordinates automatically; with no control at all, the first setup becomes a local datum.",
+    globalTest: "Global test (χ², 95 %)",
+    testPass: "Pass",
+    testHigh: "Fail: worse than expected",
+    testLow: "Pass: better than expected",
+    preTitle: "Pre-check of repeated readings",
+    preIntro: "Each line (setup → target) is compared with its own median before any adjustment. This finds wrong targets, reflectorless shots and wrongly recorded instrument or target heights.",
+    preGross: "readings are more than 8σ from their line median.",
+    preHeight: "reading groups have the same zenith angle but a different recorded HI/HT: the height record is probably wrong.",
+    preRecip: "point pairs have forward, backward or repeated height differences outside tolerance.",
+    preClean: "All repeated readings agree.",
+    excludeGross: "Leave out gross readings",
+    excludeGroup: "Leave out these zeniths",
+    line: "Line",
+    readings: "Readings",
+    hzSpread: "Hz spread (″)",
+    distSpread: "Distance spread (mm)",
+    dhSpread: "ΔH spread (mm)",
+    gross: "Gross readings",
+    heightRecord: "Height record",
+    heightRecordText: "gives a {d} mm different mark-to-mark ΔH than {ref}; the zenith differs by only {z} mm",
+    heightRecordSuspect: ", recorded HI − HT differs by {r} mm → height record is probably wrong",
+    recipTitle: "Forward, backward and repeated height differences",
+    pair: "Point pair",
+    distance: "Distance",
+    groups: "Groups: ΔH first → second (m, count)",
+    spread: "Spread (mm)",
+    toleranceMm: "Tolerance (mm)",
+    exceeds: "Exceeds",
+    readingsTitle: "Readings: include, leave out, check",
+    readingsIntro: "Untick Hz, V or SD to leave that part of a reading out; the adjustment runs again. w is the standardised residual, r the redundancy, f the robust weight.",
+    show: "Show",
+    showAuto: "Automatic",
+    showAll: "All readings",
+    showFlagged: "Only flagged",
+    showOff: "Only left out",
+    shownOf: "shown of",
+    out: "left out",
+    restoreAll: "Restore all readings",
+    leaveOut: "Leave out",
+    restore: "Restore",
+    impactTitle: "What if a line is left out?",
+    impactIntro: "Runs the adjustment once for every line (all its readings) left out or restored, with the current robust weights held. Shows how far the points move and how σ0 and the test change.",
+    impactRun: "Run what-if analysis",
+    impactBusy: "Calculating…",
+    state: "Now",
+    inside: "In",
+    outside: "Out",
+    maxW: "max |w|",
+    shiftXY: "Max XY shift (mm)",
+    shiftZ: "Max Z shift (mm)",
+    newSigma0: "New σ0",
+    newTest: "New test",
+    newFlagged: "New flagged",
+    cannotRemove: "Cannot leave out: part of the network would be undetermined",
+    status: "Status",
+    fixed: "Fixed",
+    datum: "Local datum",
+    auto: "Free (auto)",
+    free: "Free",
+    ellipse: "Ellipse a / b 95 % (mm)",
   },
   tr: {
     back: "Araçlara dön",
     title: "Ağ Dengelemesi (3B)",
     intro:
-      "Leica veya Trimble ham poligon dosyasından total station ağını dengeleyin. Yükseklikler dahildir. Hesaplar tarayıcınızda yapılır, veri yüklenmez.",
+      "Leica veya Trimble ham poligon dosyasından total station ağını dengeleyin. Yükseklikler dahildir. Her okuma kontrol edilir ve tek başına dışarıda bırakılabilir. Hesaplar tarayıcınızda yapılır, veri yüklenmez.",
     disclaimer:
       "Sonuçlar kontrol amaçlıdır. Tasarım veya inşaat kararlarında kullanmadan önce yetkili bir surveyor tarafından incelenmelidir.",
     language: "Dil",
@@ -128,7 +200,7 @@ const copy = {
     orPaste: "veya ham metni yapıştırın",
     loaded: "Yüklendi",
     coordinates: "Koordinatlar (id, doğu, kuzey, yükseklik, sabit)",
-    coordinatesHint: "Sabit: XYZ, XY, Z; serbest için boş bırakın. Başlık satırı isteğe bağlıdır.",
+    coordinatesHint: "Sabit: XYZ, XY, Z; serbest için boş bırakın. Başlık satırı isteğe bağlıdır. Listede olmayan noktalar otomatik eklenir.",
     aliases: "Nokta adı eşlemesi (HAM = AD, her satırda bir tane)",
     aliasesHint: "Aynı noktanın iki farklı adla yazıldığı durumlarda kullanın.",
     excluded: "Dışlanacak kurulumlar (virgülle ayırın)",
@@ -187,6 +259,76 @@ const copy = {
     warningsTitle: "Uyarılar",
     showingFirst: "İlk 300 gözlem gösteriliyor.",
     none: "Yok",
+    model: "Model",
+    refraction: "Yer eğriliği ve refraksiyon",
+    refractionK: "Refraksiyon katsayısı k",
+    centeringInstrument: "Alet merkezleme (mm)",
+    centeringTarget: "Prizma merkezleme (mm)",
+    heightSigma: "Alet / prizma yüksekliği σ (mm)",
+    method: "Tahmin yöntemi",
+    methodRobust: "Robust (Danimarka), önerilen",
+    methodClassic: "Klasik en küçük kareler",
+    modelNote: "Her okuma tek tek kullanılır. Her kurulumun kendi Hz oryantasyonu vardır; tekrarlı turlar ve yeniden kurulumlar da hesaba girer. Koordinat listesinde olmayan noktalara yaklaşık koordinat otomatik hesaplanır; hiç sabit nokta yoksa ilk kurulum yerel datum olur.",
+    globalTest: "Global test (χ², %95)",
+    testPass: "Geçti",
+    testHigh: "Kaldı: beklenenden kötü",
+    testLow: "Geçti: beklenenden iyi",
+    preTitle: "Tekrarlı okumaların ön kontrolü",
+    preIntro: "Dengelemeden önce her hattın (kurulum → hedef) okumaları kendi medyanıyla karşılaştırılır. Yanlış hedef, reflektörsüz ölçü ve yanlış kaydedilmiş alet ya da prizma yüksekliği burada görünür.",
+    preGross: "okuma kendi hattının medyanından 8σ'dan fazla sapıyor.",
+    preHeight: "okuma grubunda zenit açısı aynı ama kayıtlı HI/HT farklı: yükseklik kaydı büyük olasılıkla hatalı.",
+    preRecip: "nokta çiftinde gidiş, dönüş ya da tekrar ΔH değerleri toleransı aşıyor.",
+    preClean: "Bütün tekrarlı okumalar tutarlı.",
+    excludeGross: "Kaba okumaları dışarı al",
+    excludeGroup: "Bu zenitleri dışarı al",
+    line: "Hat",
+    readings: "Okuma",
+    hzSpread: "Hz yayılımı (″)",
+    distSpread: "Mesafe yayılımı (mm)",
+    dhSpread: "ΔH yayılımı (mm)",
+    gross: "Kaba okumalar",
+    heightRecord: "Yükseklik kaydı",
+    heightRecordText: "grubu {ref} grubuna göre {d} mm farklı ΔH veriyor; zenit farkı yalnızca {z} mm",
+    heightRecordSuspect: ", kayıtlı HI − HT farkı {r} mm → yükseklik kaydı büyük olasılıkla hatalı",
+    recipTitle: "Gidiş, dönüş ve tekrar ΔH kontrolü",
+    pair: "Nokta çifti",
+    distance: "Mesafe",
+    groups: "Gruplar: ΔH ilk → ikinci (m, adet)",
+    spread: "Yayılım (mm)",
+    toleranceMm: "Tolerans (mm)",
+    exceeds: "Aşıyor",
+    readingsTitle: "Okumalar: ekle, çıkar, kontrol et",
+    readingsIntro: "Bir okumanın o kısmını dışarıda bırakmak için Hz, V ya da SD kutusunu kaldırın; dengeleme yeniden çalışır. w standartlaştırılmış düzeltme, r redundans, f robust ağırlıktır.",
+    show: "Göster",
+    showAuto: "Otomatik",
+    showAll: "Tüm okumalar",
+    showFlagged: "Yalnız işaretliler",
+    showOff: "Yalnız dışarıdakiler",
+    shownOf: "gösteriliyor, toplam",
+    out: "dışarıda",
+    restoreAll: "Bütün okumaları geri al",
+    leaveOut: "Çıkar",
+    restore: "Geri al",
+    impactTitle: "Bir hat çıkarılırsa ne olur?",
+    impactIntro: "Her hat (bütün okumalarıyla) çıkarılarak ya da geri eklenerek dengeleme bir kez daha çalıştırılır; robust ağırlıklar sabit tutulur. Noktaların ne kadar kaydığını ve σ0 ile testin nasıl değiştiğini gösterir.",
+    impactRun: "Etki analizini çalıştır",
+    impactBusy: "Hesaplanıyor…",
+    state: "Şu an",
+    inside: "İçeride",
+    outside: "Dışarıda",
+    maxW: "max |w|",
+    shiftXY: "Max XY kayma (mm)",
+    shiftZ: "Max Z kayma (mm)",
+    newSigma0: "Yeni σ0",
+    newTest: "Yeni test",
+    newFlagged: "Yeni işaretli",
+    cannotRemove: "Çıkarılamaz: ağın bir kısmı belirsiz kalır",
+    status: "Durum",
+    fixed: "Sabit",
+    datum: "Yerel datum",
+    auto: "Serbest (otomatik)",
+    free: "Serbest",
+    ellipse: "Elips a / b %95 (mm)",
   },
 } as const
 
@@ -216,6 +358,15 @@ type Run = {
   adjustment: NetworkAdjustmentResult
   closure: TraverseClosureResult | null
   closureError: string | null
+  pre: PreAnalysis | null
+  /** Rebuilds and adjusts with a different set of left-out readings (for the what-if table). */
+  rerun: ((excluded: Set<string>, weights: Map<string, number>) => NetworkAdjustmentResult) | null
+}
+
+type ModelSettings = {
+  refraction: boolean
+  refractionK: number
+  robust: boolean
 }
 
 /** CSV when the file name ends in .csv, or when the first data line is a comma/semicolon header and not a Starnet line. */
@@ -263,6 +414,14 @@ export default function NetworkAdjustment() {
   const [startBacksight, setStartBacksight] = useState("")
   const [endBacksight, setEndBacksight] = useState("")
 
+  const [instrumentCentering, setInstrumentCentering] = useState(1)
+  const [targetCentering, setTargetCentering] = useState(1.5)
+  const [heightSigma, setHeightSigma] = useState(1)
+  const [refraction, setRefraction] = useState(true)
+  const [refractionK, setRefractionK] = useState(0.13)
+  const [robust, setRobust] = useState(true)
+  const [excludedReadings, setExcludedReadings] = useState<Set<string>>(() => new Set())
+
   const [run, setRun] = useState<Run | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -281,6 +440,7 @@ export default function NetworkAdjustment() {
     setFileName(file.name)
     setError(null)
     setRun(null)
+    setExcludedReadings(new Set())
     const text = await file.text()
     if (/\.(jxl|xml)$/i.test(file.name)) {
       try {
@@ -301,11 +461,24 @@ export default function NetworkAdjustment() {
     distancePpm,
     angleStdDevSec: angleSigma,
     zenithStdDevSec: zenithSigma,
+    instrumentCenteringM: instrumentCentering / 1000,
+    targetCenteringM: targetCentering / 1000,
+    heightStdDevM: heightSigma / 1000,
+  }
+  const model: ModelSettings = { refraction, refractionK, robust }
+  const adjustmentOptions = {
+    outlierThreshold,
+    refractionK: model.refraction ? model.refractionK : undefined,
+    robust: model.robust ? ("danish" as const) : ("none" as const),
   }
 
-  const runAdjustment = () => {
+  const changeExcluded = (next: Set<string>) => {
+    setExcludedReadings(next)
+    runAdjustment(next)
+  }
+
+  const runAdjustment = (excluded: Set<string> = excludedReadings) => {
     setError(null)
-    setRun(null)
     try {
       const coordinates = parseCoordinateTable(coordinatesText)
       const aliases = parseAliases(aliasText)
@@ -315,22 +488,54 @@ export default function NetworkAdjustment() {
       if (jobXml) {
         const merged = mergeCoordinates(coordinates, approximatePoints(jobXml))
         const built = networkFromJobXml(jobXml, { aliases, excludedSetups, coordinates: merged, precision, includeDeleted: false })
-        const adjustment = adjustNetwork(built.points, built.observations, precision, { outlierThreshold })
+        const adjustment = adjustNetwork(built.points, built.observations, precision, adjustmentOptions)
         const emptyRaw: RawTraverse = {
           readings: [],
           pairs: [],
           qc: { job: fileName, readingCount: 0, headerCorrectionAnomalies: [], skippedLines: [], unpairedFaces: [] },
         }
-        setRun({ raw: emptyRaw, built, adjustment, closure: null, closureError: null })
+        setRun({ raw: emptyRaw, built, adjustment, closure: null, closureError: null, pre: null, rerun: null })
         return
       }
       if (!rawText.trim()) throw new Error("Load or paste a raw traverse file first.")
       const raw = looksLikeCsv(rawText, fileName) ? parseRawCsv(rawText) : parseStarnetRaw(rawText)
-      const options = { aliases, excludedSetups, coordinates, precision }
-      const built = buildNetworkInput(raw, options)
+      const options = { aliases, excludedSetups, coordinates, precision, refractionK }
+      const built = buildNetworkInput(raw, { ...options, excludedReadings: excluded })
+      const pre = preAnalyse(
+        built.readings.map((r) => ({ key: r.key, setup: r.setup, target: r.target, rawSetup: r.rawSetup, rawTarget: r.rawTarget, hz: r.hz, vz: r.vz, sd: r.sd, hi: r.hi, ht: r.ht })),
+        {
+          angleSec: angleSigma,
+          zenithSec: zenithSigma,
+          distanceConstantM: distanceConstant / 1000,
+          distancePpm,
+          centeringM: Math.max(instrumentCentering, targetCentering) / 1000,
+          heightM: heightSigma / 1000,
+        },
+        refractionK,
+      )
+      // Robust estimation starts with the gross readings of the pre-check at zero weight,
+      // so a kilometre-sized blunder cannot drag the first solution.
+      const grossKeys = new Set(pre.lines.flatMap((l) => l.gross.flatMap((g) => g.components.map((c) => `${g.key}:${c}`))))
+      const initialWeights = model.robust ? built.observations.map((o) => (o.source && grossKeys.has(o.source) ? 1e-10 : 1)) : undefined
       const adjustment = adjustNetwork(built.points, built.observations, precision, {
-        outlierThreshold,
+        ...adjustmentOptions,
+        initialWeights,
+        fixedOrientationSet: built.fixedOrientationSet,
       })
+      const rerun = (nextExcluded: Set<string>, weights: Map<string, number>) => {
+        // Observations the robust solution already gave (almost) no weight are left out,
+        // so a what-if run cannot become numerically singular on them.
+        const out = new Set(nextExcluded)
+        for (const [source, weight] of weights) if (weight < 0.01) out.add(source)
+        const next = buildNetworkInput(raw, { ...options, excludedReadings: out })
+        return adjustNetwork(next.points, next.observations, precision, {
+          outlierThreshold,
+          refractionK: adjustmentOptions.refractionK,
+          robust: "none",
+          initialWeights: next.observations.map((o) => weights.get(o.source ?? "") ?? 1),
+          fixedOrientationSet: next.fixedOrientationSet,
+        })
+      }
 
       let closure: TraverseClosureResult | null = null
       let closureError: string | null = null
@@ -349,7 +554,7 @@ export default function NetworkAdjustment() {
           closureError = closureFailure instanceof Error ? closureFailure.message : String(closureFailure)
         }
       }
-      setRun({ raw, built, adjustment, closure, closureError })
+      setRun({ raw, built, adjustment, closure, closureError, pre, rerun })
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure))
     }
@@ -510,8 +715,39 @@ export default function NetworkAdjustment() {
               <label className={label}>{t.outlier}</label>
               <input type="number" step="0.5" min="1" className={`${input} mt-2`} value={outlierThreshold} onChange={(e) => setOutlierThreshold(Number(e.target.value))} />
             </div>
+            <div>
+              <label className={label}>{t.centeringInstrument}</label>
+              <input type="number" step="0.1" min="0" className={`${input} mt-2`} value={instrumentCentering} onChange={(e) => setInstrumentCentering(Number(e.target.value))} />
+            </div>
+            <div>
+              <label className={label}>{t.centeringTarget}</label>
+              <input type="number" step="0.1" min="0" className={`${input} mt-2`} value={targetCentering} onChange={(e) => setTargetCentering(Number(e.target.value))} />
+            </div>
+            <div>
+              <label className={label}>{t.heightSigma}</label>
+              <input type="number" step="0.1" min="0" className={`${input} mt-2`} value={heightSigma} onChange={(e) => setHeightSigma(Number(e.target.value))} />
+            </div>
           </div>
           <p className="mt-3 text-xs text-slate-500">{t.zenithNote}</p>
+          <h3 className="mt-6 text-base font-semibold">{t.model}</h3>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={label}>{t.method}</label>
+              <select className={`${input} mt-2`} value={robust ? "robust" : "classic"} onChange={(e) => setRobust(e.target.value === "robust")}>
+                <option value="robust">{t.methodRobust}</option>
+                <option value="classic">{t.methodClassic}</option>
+              </select>
+            </div>
+            <div>
+              <label className="flex items-center gap-2 text-sm text-slate-200">
+                <input type="checkbox" checked={refraction} onChange={(e) => setRefraction(e.target.checked)} />
+                {t.refraction}
+              </label>
+              <label className={`${label} mt-3`}>{t.refractionK}</label>
+              <input type="number" step="0.01" className={`${input} mt-2`} value={refractionK} disabled={!refraction} onChange={(e) => setRefractionK(Number(e.target.value))} />
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">{t.modelNote}</p>
         </div>
 
         <div className={card}>
@@ -545,7 +781,7 @@ export default function NetworkAdjustment() {
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <button
           type="button"
-          onClick={runAdjustment}
+          onClick={() => runAdjustment()}
           className="rounded-xl bg-cyan-400 px-6 py-3 font-semibold text-slate-950 hover:bg-cyan-300"
         >
           {t.run}
@@ -574,7 +810,7 @@ export default function NetworkAdjustment() {
         </div>
       )}
 
-      {run && <Results run={run} t={t} card={card} />}
+      {run && <Results run={run} t={t} card={card} excluded={excludedReadings} onExcluded={changeExcluded} threshold={outlierThreshold} />}
     </div>
   )
 }
@@ -600,28 +836,33 @@ function JobXmlChain({ data, t }: { data: ObservationData; t: Copy }) {
   )
 }
 
-function Results({ run, t, card }: { run: Run; t: Copy; card: string }) {
-  const { adjustment, closure, closureError, built, raw } = run
-  const warnings = [...adjustment.warnings, ...(closure?.warnings ?? [])]
-  const shownObservations = adjustment.observations.slice(0, 300)
+type Props = { run: Run; t: Copy; card: string; excluded: Set<string>; onExcluded: (next: Set<string>) => void; threshold: number }
+
+const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? "")
+
+function Results({ run, t, card, excluded, onExcluded, threshold }: Props) {
+  const { adjustment, closure, closureError, built, raw, pre } = run
+  const warnings = [...built.warnings, ...adjustment.warnings, ...(closure?.warnings ?? [])]
   const dropped = built.dropped
   const headerAnomalies = raw.qc.headerCorrectionAnomalies.length
   const unpaired = raw.qc.unpairedFaces
   const skipped = raw.qc.skippedLines.length
+  const testLabel = adjustment.globalTest === "pass" ? t.testPass : adjustment.globalTest === "high" ? t.testHigh : t.testLow
 
   return (
     <div className="mt-10 space-y-6">
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {[
           [t.observations, adjustment.observationCount],
           [t.unknowns, adjustment.unknownCount],
           [t.dof, adjustment.degreesOfFreedom],
           [t.sigma0, formatNumber(adjustment.sigma0, 3)],
+          [t.globalTest, testLabel],
           [t.flagged, adjustment.flaggedCount],
         ].map(([name, value]) => (
           <div key={String(name)} className={card}>
             <p className="text-xs uppercase tracking-wide text-slate-400">{name}</p>
-            <p className="mt-2 text-2xl font-semibold">{value}</p>
+            <p className={`mt-2 font-semibold ${typeof value === "string" && value.length > 8 ? "text-base" : "text-2xl"} ${name === t.globalTest ? (adjustment.globalTest === "high" ? "text-orange-200" : "text-emerald-200") : ""}`}>{value}</p>
           </div>
         ))}
       </section>
@@ -654,62 +895,48 @@ function Results({ run, t, card }: { run: Run; t: Copy; card: string }) {
         </section>
       )}
 
+      {pre && <PreCheck pre={pre} t={t} card={card} excluded={excluded} onExcluded={onExcluded} />}
+
       <section className={card}>
         <h2 className="text-lg font-semibold">{t.points}</h2>
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-slate-400">
               <tr>
-                {[t.point, t.easting, t.northing, t.elevation, t.sE, t.sN, t.sH].map((h) => (
+                {[t.point, t.status, t.easting, t.northing, t.elevation, t.sE, t.sN, t.sH, t.ellipse].map((h) => (
                   <th key={h} className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {adjustment.points.map((p) => (
-                <tr key={p.id} className="border-t border-white/5">
-                  <td className="py-2 pr-4 font-mono">{p.id}</td>
-                  <td className="py-2 pr-4 font-mono">{formatNumber(p.easting, 4)}</td>
-                  <td className="py-2 pr-4 font-mono">{formatNumber(p.northing, 4)}</td>
-                  <td className="py-2 pr-4 font-mono">{formatNumber(p.elevation, 4)}</td>
-                  <td className="py-2 pr-4 font-mono">{formatNumber(p.eastingStdDev, 4)}</td>
-                  <td className="py-2 pr-4 font-mono">{formatNumber(p.northingStdDev, 4)}</td>
-                  <td className="py-2 pr-4 font-mono">{formatNumber(p.elevationStdDev, 4)}</td>
-                </tr>
-              ))}
+              {adjustment.points.map((p) => {
+                const status = built.datumPoints.includes(p.id) ? t.datum : p.fixedHorizontal || p.fixedHeight ? t.fixed : built.autoPoints.includes(p.id) ? t.auto : t.free
+                return (
+                  <tr key={p.id} className="border-t border-white/5">
+                    <td className="py-2 pr-4 font-mono">{p.id}</td>
+                    <td className="py-2 pr-4 text-xs text-slate-300">{status}</td>
+                    <td className="py-2 pr-4 font-mono">{formatNumber(p.easting, 4)}</td>
+                    <td className="py-2 pr-4 font-mono">{formatNumber(p.northing, 4)}</td>
+                    <td className="py-2 pr-4 font-mono">{formatNumber(p.elevation, 4)}</td>
+                    <td className="py-2 pr-4 font-mono">{formatNumber(p.eastingStdDev, 4)}</td>
+                    <td className="py-2 pr-4 font-mono">{formatNumber(p.northingStdDev, 4)}</td>
+                    <td className="py-2 pr-4 font-mono">{formatNumber(p.elevationStdDev, 4)}</td>
+                    <td className="py-2 pr-4 font-mono">{p.fixedHorizontal ? "—" : `${formatNumber(p.ellipseMajor * 2447.7, 1)} / ${formatNumber(p.ellipseMinor * 2447.7, 1)}`}</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
       </section>
 
-      <section className={card}>
-        <h2 className="text-lg font-semibold">{t.observationTable}</h2>
-        <p className="mt-1 text-xs text-slate-500">{adjustment.observations.length > 300 ? t.showingFirst : ""}</p>
-        <div className="mt-4 overflow-x-auto">
-          <table className="min-w-full text-left text-xs">
-            <thead className="uppercase tracking-wide text-slate-400">
-              <tr>
-                {[t.index, t.kind, t.residual, t.stdDev, t.standardized, t.redundancy, t.flag].map((h) => (
-                  <th key={h} className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shownObservations.map((o) => (
-                <tr key={o.index} className={`border-t border-white/5 ${o.flagged ? "bg-orange-300/10 text-orange-100" : "text-slate-300"}`}>
-                  <td className="py-1.5 pr-4 font-mono">{o.index + 1}</td>
-                  <td className="py-1.5 pr-4">{o.kind}</td>
-                  <td className="py-1.5 pr-4 font-mono">{formatNumber(o.residual, o.unit === "m" ? 5 : 2)} {o.unit}</td>
-                  <td className="py-1.5 pr-4 font-mono">{formatNumber(o.stdDev, o.unit === "m" ? 5 : 2)}</td>
-                  <td className="py-1.5 pr-4 font-mono">{o.standardized === null ? "—" : formatNumber(o.standardized, 2)}</td>
-                  <td className="py-1.5 pr-4 font-mono">{formatNumber(o.redundancy, 2)}</td>
-                  <td className="py-1.5 pr-4">{o.flagged ? t.yes : ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {built.readings.length > 0 ? (
+        <ReadingsTable run={run} t={t} card={card} excluded={excluded} onExcluded={onExcluded} threshold={threshold} />
+      ) : (
+        <ObservationTable adjustment={adjustment} t={t} card={card} />
+      )}
+
+      {run.rerun && built.readings.length > 0 && <Impact run={run} t={t} card={card} excluded={excluded} onExcluded={onExcluded} threshold={threshold} />}
 
       <section className={card}>
         <h2 className="text-lg font-semibold">{t.qc}</h2>
@@ -735,5 +962,349 @@ function Results({ run, t, card }: { run: Run; t: Copy; card: string }) {
         </dl>
       </section>
     </div>
+  )
+}
+
+function PreCheck({ pre, t, card, excluded, onExcluded }: { pre: PreAnalysis; t: Copy; card: string; excluded: Set<string>; onExcluded: (next: Set<string>) => void }) {
+  const lines = pre.lines.filter((l) => l.gross.length || l.heightGroups.length)
+  const recip = pre.reciprocal.filter((r) => r.exceeds)
+  const addKeys = (keys: string[]) => onExcluded(new Set([...excluded, ...keys]))
+  const grossKeys = pre.lines.flatMap((l) => l.gross.flatMap((g) => g.components.map((c) => `${g.key}:${c}`)))
+  const button = "rounded-lg border border-white/15 px-3 py-1.5 text-xs hover:border-cyan-300/50"
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t.preTitle}</h2>
+      <p className="mt-1 text-xs text-slate-400">{t.preIntro}</p>
+      <ul className="mt-3 space-y-1 text-sm">
+        {pre.grossCount > 0 && <li className="text-orange-200"><b>{pre.grossCount}</b> {t.preGross}</li>}
+        {pre.heightRecordCount > 0 && <li className="text-orange-200"><b>{pre.heightRecordCount}</b> {t.preHeight}</li>}
+        {recip.length > 0 && <li className="text-orange-200"><b>{recip.length}</b> {t.preRecip}</li>}
+        {!pre.grossCount && !pre.heightRecordCount && !recip.length && <li className="text-emerald-200">{t.preClean}</li>}
+      </ul>
+      {grossKeys.length > 0 && <button type="button" className={`${button} mt-3`} onClick={() => addKeys(grossKeys)}>{t.excludeGross}</button>}
+      {lines.length > 0 && (
+        <div className="mt-4 overflow-x-auto">
+          <table className="min-w-full text-left text-xs">
+            <thead className="uppercase tracking-wide text-slate-400">
+              <tr>{[t.line, t.readings, t.hzSpread, t.distSpread, t.dhSpread, t.gross, t.heightRecord].map((h) => <th key={h} className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {lines.map((l) => (
+                <tr key={`${l.setup}>${l.target}`} className="border-t border-white/5 align-top text-slate-300">
+                  <td className="py-2 pr-4 font-mono">{l.setup} → {l.target}</td>
+                  <td className="py-2 pr-4">{l.count}</td>
+                  <td className="py-2 pr-4 font-mono">{formatNumber(l.hzSpreadSec, 1)}</td>
+                  <td className="py-2 pr-4 font-mono">{l.distanceSpreadMm === null ? "—" : formatNumber(l.distanceSpreadMm, 1)}</td>
+                  <td className="py-2 pr-4 font-mono">{l.heightSpreadMm === null ? "—" : formatNumber(l.heightSpreadMm, 1)}</td>
+                  <td className="py-2 pr-4">
+                    {l.gross.length === 0 ? "—" : l.gross.map((g) => (
+                      <p key={g.key} className="text-orange-200">#{g.key}: {[Math.abs(g.hz) > 8 && `Hz ${g.hz.toFixed(0)}σ`, Math.abs(g.distance) > 8 && `SD ${g.distance.toFixed(0)}σ`, Math.abs(g.height) > 8 && `ΔH ${g.height.toFixed(0)}σ`].filter(Boolean).join(", ")}</p>
+                    ))}
+                  </td>
+                  <td className="max-w-md py-2 pr-4">
+                    {l.heightGroups.length === 0 ? "—" : l.heightGroups.map((g) => {
+                      const keys = g.keys.map((k) => `${k}:v`)
+                      const allOut = keys.every((k) => excluded.has(k))
+                      return (
+                        <p key={g.label} className={`mb-2 ${g.suspicious ? "text-orange-200" : ""}`}>
+                          <span className="font-mono">{g.label}</span> ({g.count}) {fill(t.heightRecordText, { ref: g.reference, d: g.heightDifferenceMm.toFixed(1), z: g.zenithDifferenceMm.toFixed(1) })}
+                          {g.suspicious ? fill(t.heightRecordSuspect, { r: g.recordedDifferenceMm.toFixed(1) }) : ""}.{" "}
+                          {!allOut && <button type="button" className={button} onClick={() => addKeys(keys)}>{t.excludeGroup}</button>}
+                        </p>
+                      )
+                    })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {recip.length > 0 && (
+        <>
+          <h3 className="mt-6 text-sm font-semibold">{t.recipTitle}</h3>
+          <div className="mt-2 overflow-x-auto">
+            <table className="min-w-full text-left text-xs">
+              <thead className="uppercase tracking-wide text-slate-400">
+                <tr>{[t.pair, t.distance, t.groups, t.spread, t.toleranceMm].map((h) => <th key={h} className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {recip.map((r) => (
+                  <tr key={`${r.a}|${r.b}`} className="border-t border-white/5 align-top text-slate-300">
+                    <td className="py-2 pr-4 font-mono">{r.a} ↔ {r.b}</td>
+                    <td className="py-2 pr-4 font-mono">{formatNumber(r.distance, 0)} m</td>
+                    <td className="py-2 pr-4 font-mono">{r.groups.map((g) => <p key={g.label}>{g.label}: {g.heightDifference.toFixed(4)} ({g.count})</p>)}</td>
+                    <td className="py-2 pr-4 font-mono text-orange-200">{formatNumber(r.spreadMm, 1)}</td>
+                    <td className="py-2 pr-4 font-mono">{formatNumber(r.toleranceMm, 1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+type Cell = { residual: number; unit: "m" | "arcsec"; w: number | null; r: number; f: number; flagged: boolean }
+
+function readingCells(adjustment: NetworkAdjustmentResult) {
+  const cells = new Map<string, Cell>()
+  for (const o of adjustment.observations) {
+    if (!o.source) continue
+    cells.set(o.source, { residual: o.residual, unit: o.unit, w: o.standardized, r: o.redundancy, f: o.weightFactor, flagged: o.flagged })
+  }
+  return cells
+}
+
+function ReadingsTable({ run, t, card, excluded, onExcluded, threshold }: Props) {
+  const [filter, setFilter] = useState("auto")
+  const cells = useMemo(() => readingCells(run.adjustment), [run.adjustment])
+  const readings = run.built.readings
+  const isFlagged = (key: string) => ["h", "v", "s"].some((c) => cells.get(`${key}:${c}`)?.flagged)
+  const isOut = (key: string) => ["h", "v", "s"].some((c) => excluded.has(`${key}:${c}`))
+  const mode = filter === "auto" ? (readings.length > 60 ? "flag" : "all") : filter
+  const shown = readings.filter((r) => mode === "all" || (mode === "flag" && isFlagged(r.key)) || (mode === "off" && isOut(r.key)))
+  const toggle = (key: string) => {
+    const next = new Set(excluded)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    onExcluded(next)
+  }
+  const toggleReading = (key: string, sd: number) => {
+    const keys = ["h", "v", ...(sd > 0 ? ["s"] : [])].map((c) => `${key}:${c}`)
+    const next = new Set(excluded)
+    const anyOut = keys.some((k) => next.has(k))
+    for (const k of keys) {
+      if (anyOut) next.delete(k)
+      else next.add(k)
+    }
+    onExcluded(next)
+  }
+  const cell = (key: string, component: string) => {
+    const k = `${key}:${component}`
+    const on = !excluded.has(k)
+    const c = cells.get(k)
+    return (
+      <>
+        <td className="py-1.5 pl-3"><input type="checkbox" checked={on} onChange={() => toggle(k)} aria-label={k} /></td>
+        {on && c ? (
+          <>
+            <td className="py-1.5 pr-2 font-mono">{formatNumber(c.unit === "m" ? c.residual * 1000 : c.residual, 1)}{c.unit === "m" ? " mm" : "″"}</td>
+            <td className={`py-1.5 pr-2 font-mono ${c.w !== null && Math.abs(c.w) > threshold ? "font-semibold text-orange-200" : ""}`}>{c.w === null ? "—" : formatNumber(c.w, 1)}</td>
+            <td className="py-1.5 pr-3 font-mono text-slate-400">{formatNumber(c.r, 2)}</td>
+          </>
+        ) : (
+          <td colSpan={3} className="py-1.5 pr-3 text-slate-500">{t.out}</td>
+        )}
+      </>
+    )
+  }
+  const shownRows = shown.slice(0, 300)
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t.readingsTitle}</h2>
+      <p className="mt-1 text-xs text-slate-400">{t.readingsIntro}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+        <label className="text-slate-400">{t.show}</label>
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-lg border border-white/10 bg-slate-900 px-2 py-1.5 text-sm">
+          <option value="auto">{t.showAuto}</option>
+          <option value="all">{t.showAll}</option>
+          <option value="flag">{t.showFlagged}</option>
+          <option value="off">{t.showOff}</option>
+        </select>
+        <span className="text-xs text-slate-400">{shown.length} {t.shownOf} {readings.length}</span>
+        {excluded.size > 0 && <button type="button" onClick={() => onExcluded(new Set())} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs hover:border-cyan-300/50">{t.restoreAll}</button>}
+      </div>
+      <div className="mt-4 overflow-x-auto">
+        <table className="min-w-full text-left text-xs">
+          <thead className="uppercase tracking-wide text-slate-400">
+            <tr>
+              <th className="py-2 pr-3 font-medium">#</th>
+              <th className="py-2 pr-3 font-medium">{t.line}</th>
+              {["Hz", "V", "SD"].map((h) => <th key={h} colSpan={4} className="py-2 pl-3 pr-3 font-medium">{h}: v · w · r</th>)}
+              <th className="py-2 pr-3 font-medium">f</th>
+              <th className="py-2 font-medium" />
+            </tr>
+          </thead>
+          <tbody>
+            {shownRows.map((r) => {
+              const fMin = Math.min(...["h", "v", "s"].map((c) => cells.get(`${r.key}:${c}`)?.f ?? 1))
+              return (
+                <tr key={r.key} className={`border-t border-white/5 ${isFlagged(r.key) ? "bg-orange-300/10 text-orange-100" : "text-slate-300"}`}>
+                  <td className="py-1.5 pr-3 font-mono text-slate-400">{r.key}</td>
+                  <td className="whitespace-nowrap py-1.5 pr-3 font-mono">{r.setup} → {r.target}</td>
+                  {cell(r.key, "h")}
+                  {cell(r.key, "v")}
+                  {r.sd > 0 ? cell(r.key, "s") : <td colSpan={4} />}
+                  <td className={`py-1.5 pr-3 font-mono ${fMin < 0.5 ? "text-orange-200" : "text-slate-400"}`}>{formatNumber(fMin, 2)}</td>
+                  <td className="py-1.5"><button type="button" onClick={() => toggleReading(r.key, r.sd)} className="rounded-lg border border-white/15 px-2 py-1 hover:border-cyan-300/50">{isOut(r.key) ? t.restore : t.leaveOut}</button></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {shown.length > 300 && <p className="mt-2 text-xs text-slate-500">{t.showingFirst}</p>}
+    </section>
+  )
+}
+
+function ObservationTable({ adjustment, t, card }: { adjustment: NetworkAdjustmentResult; t: Copy; card: string }) {
+  const shownObservations = adjustment.observations.slice(0, 300)
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t.observationTable}</h2>
+      <p className="mt-1 text-xs text-slate-500">{adjustment.observations.length > 300 ? t.showingFirst : ""}</p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="min-w-full text-left text-xs">
+          <thead className="uppercase tracking-wide text-slate-400">
+            <tr>
+              {[t.index, t.kind, t.residual, t.stdDev, t.standardized, t.redundancy, t.flag].map((h) => (
+                <th key={h} className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shownObservations.map((o) => (
+              <tr key={o.index} className={`border-t border-white/5 ${o.flagged ? "bg-orange-300/10 text-orange-100" : "text-slate-300"}`}>
+                <td className="py-1.5 pr-4 font-mono">{o.index + 1}</td>
+                <td className="py-1.5 pr-4">{o.kind}</td>
+                <td className="py-1.5 pr-4 font-mono">{formatNumber(o.residual, o.unit === "m" ? 5 : 2)} {o.unit}</td>
+                <td className="py-1.5 pr-4 font-mono">{formatNumber(o.stdDev, o.unit === "m" ? 5 : 2)}</td>
+                <td className="py-1.5 pr-4 font-mono">{o.standardized === null ? "—" : formatNumber(o.standardized, 2)}</td>
+                <td className="py-1.5 pr-4 font-mono">{formatNumber(o.redundancy, 2)}</td>
+                <td className="py-1.5 pr-4">{o.flagged ? t.yes : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+type ImpactRow = { line: string; label: string; count: number; inside: boolean; maxW: number; shiftXY: number | null; shiftZ: number | null; sigma0: number | null; test: string | null; flagged: number | null }
+
+function Impact({ run, t, card, excluded, onExcluded, threshold }: Props) {
+  const [rows, setRows] = useState<ImpactRow[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [forRun, setForRun] = useState<Run | null>(null)
+  if (forRun !== run && rows) {
+    setRows(null)
+    setForRun(null)
+  }
+
+  const calculate = () => {
+    setBusy(true)
+    // Let the button repaint before the loop blocks the page.
+    window.setTimeout(() => {
+      const { built, adjustment, rerun } = run
+      const weights = new Map<string, number>()
+      const wByKey = new Map<string, number>()
+      for (const o of adjustment.observations) {
+        if (!o.source) continue
+        weights.set(o.source, o.weightFactor)
+        wByKey.set(o.source, Math.abs(o.standardized ?? 0))
+      }
+      const lines = new Map<string, typeof built.readings>()
+      for (const r of built.readings) {
+        const key = `${r.setup} → ${r.target}`
+        const list = lines.get(key)
+        if (list) list.push(r)
+        else lines.set(key, [r])
+      }
+      // Single readings as well: in a traverse every whole line is essential, but one
+      // reading of a repeated set can always be left out. The 40 worst are tried.
+      const readingW = (key: string) => Math.max(0, ...["h", "v", "s"].map((c) => wByKey.get(`${key}:${c}`) ?? 0))
+      const singles = built.readings
+        .filter((r) => (lines.get(`${r.setup} → ${r.target}`)?.length ?? 0) > 1 && (readingW(r.key) > threshold || ["h", "v", "s"].some((c) => excluded.has(`${r.key}:${c}`))))
+        .sort((a, b) => readingW(b.key) - readingW(a.key))
+        .slice(0, 40)
+      for (const r of singles) lines.set(`${r.setup} → ${r.target} #${r.key}`, [r])
+      const base = new Map(adjustment.points.map((p) => [p.id, p]))
+      const result: ImpactRow[] = []
+      for (const [label, list] of lines) {
+        const keys = list.flatMap((r) => ["h", "v", ...(r.sd > 0 ? ["s"] : [])].map((c) => `${r.key}:${c}`))
+        const inside = keys.every((k) => !excluded.has(k))
+        const next = new Set(excluded)
+        for (const k of keys) {
+          if (inside) next.add(k)
+          else next.delete(k)
+        }
+        const maxW = Math.max(0, ...keys.map((k) => wByKey.get(k) ?? 0))
+        try {
+          const other = rerun!(next, weights)
+          let shiftXY = 0
+          let shiftZ = 0
+          for (const p of other.points) {
+            const b = base.get(p.id)
+            if (!b) continue
+            shiftXY = Math.max(shiftXY, Math.hypot(p.easting - b.easting, p.northing - b.northing))
+            shiftZ = Math.max(shiftZ, Math.abs(p.elevation - b.elevation))
+          }
+          const test = other.globalTest === "pass" ? t.testPass : other.globalTest === "high" ? t.testHigh : t.testLow
+          result.push({ line: label, label, count: list.length, inside, maxW, shiftXY: shiftXY * 1000, shiftZ: shiftZ * 1000, sigma0: other.sigma0, test, flagged: other.flaggedCount })
+        } catch {
+          result.push({ line: label, label, count: list.length, inside, maxW, shiftXY: null, shiftZ: null, sigma0: null, test: null, flagged: null })
+        }
+      }
+      result.sort((a, b) => b.maxW - a.maxW)
+      setRows(result)
+      setForRun(run)
+      setBusy(false)
+    }, 30)
+  }
+
+  const toggleLine = (label: string) => {
+    const single = label.match(/#(\S+)$/)
+    const keys = run.built.readings.filter((r) => (single ? r.key === single[1] : `${r.setup} → ${r.target}` === label)).flatMap((r) => ["h", "v", ...(r.sd > 0 ? ["s"] : [])].map((c) => `${r.key}:${c}`))
+    const inside = keys.every((k) => !excluded.has(k))
+    const next = new Set(excluded)
+    for (const k of keys) {
+      if (inside) next.add(k)
+      else next.delete(k)
+    }
+    onExcluded(next)
+  }
+
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t.impactTitle}</h2>
+      <p className="mt-1 text-xs text-slate-400">{t.impactIntro}</p>
+      <button type="button" disabled={busy} onClick={calculate} className="mt-3 rounded-lg border border-white/15 px-4 py-2 text-sm hover:border-cyan-300/50 disabled:opacity-50">{busy ? t.impactBusy : t.impactRun}</button>
+      {rows && (
+        <div className="mt-4 overflow-x-auto">
+          <table className="min-w-full text-left text-xs">
+            <thead className="uppercase tracking-wide text-slate-400">
+              <tr>{[t.line, t.readings, t.state, t.maxW, t.shiftXY, t.shiftZ, t.newSigma0, t.newTest, t.newFlagged, ""].map((h, i) => <th key={i} className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.line} className="border-t border-white/5 text-slate-300">
+                  <td className="whitespace-nowrap py-1.5 pr-4 font-mono">{r.label}</td>
+                  <td className="py-1.5 pr-4">{r.count}</td>
+                  <td className="py-1.5 pr-4">{r.inside ? t.inside : t.outside}</td>
+                  <td className={`py-1.5 pr-4 font-mono ${r.maxW > threshold ? "text-orange-200" : ""}`}>{r.inside ? formatNumber(r.maxW, 1) : "—"}</td>
+                  {r.sigma0 === null ? (
+                    <td colSpan={5} className="py-1.5 pr-4 text-slate-500">{t.cannotRemove}</td>
+                  ) : (
+                    <>
+                      <td className="py-1.5 pr-4 font-mono">{formatNumber(r.shiftXY ?? NaN, 1)}</td>
+                      <td className="py-1.5 pr-4 font-mono">{formatNumber(r.shiftZ ?? NaN, 1)}</td>
+                      <td className="py-1.5 pr-4 font-mono">{formatNumber(r.sigma0, 2)}</td>
+                      <td className="py-1.5 pr-4">{r.test}</td>
+                      <td className="py-1.5 pr-4">{r.flagged}</td>
+                    </>
+                  )}
+                  <td className="py-1.5"><button type="button" onClick={() => toggleLine(r.line)} className="rounded-lg border border-white/15 px-2 py-1 hover:border-cyan-300/50">{r.inside ? t.leaveOut : t.restore}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   )
 }

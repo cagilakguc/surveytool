@@ -32,6 +32,8 @@ const ContourTerrain = lazy(() => import("./pages/ContourTerrain"))
 const JobXmlToDxf = lazy(() => import("./pages/JobXmlToDxf"))
 const DbxToDxf = lazy(() => import("./pages/DbxToDxf"))
 const NetworkAdjustment = lazy(() => import("./pages/NetworkAdjustment"))
+/** Network Adjustment is open to everyone for one week after the robust-model update (to the end of 29 Dec 2026, NZ time). */
+const NETWORK_ADJUSTMENT_FREE_UNTIL = "2026-12-29T23:59:59+13:00"
 const Levelling = lazy(() => import("./pages/Levelling"))
 const ObservationPlan = lazy(() => import("./pages/ObservationPlan"))
 const InstallApp = lazy(() => import("./pages/InstallApp"))
@@ -76,7 +78,7 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/auth" element={<Auth />} />
             {signupPaths.map(path => <Route key={path} path={path} element={<Auth />} />)}
-            <Route path="/tools/network-adjustment" element={<ProGate tool={tr("Network Adjustment")}><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">{tr("Loading network adjustment…")}</p>}><NetworkAdjustment /></Suspense></ProGate>} />
+            <Route path="/tools/network-adjustment" element={<ProGate tool={tr("Network Adjustment")} freeUntil={NETWORK_ADJUSTMENT_FREE_UNTIL}><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">{tr("Loading network adjustment…")}</p>}><NetworkAdjustment /></Suspense></ProGate>} />
             <Route path="/tools/levelling" element={<ProGate tool={tr("Levelling")}><Suspense fallback={<p role="status" className="relative z-10 px-6 py-24 text-center text-slate-400">{tr("Loading levelling…")}</p>}><Levelling /></Suspense></ProGate>} />
             <Route path="/tools/csv-to-dxf" element={<CsvToDxf />} />
             <Route path="/tools/dxf-hatch-converter" element={<ProGate tool={tr("DXF Hatch Converter")}><Suspense fallback={<p role="status" className="p-12 text-cyan-200">{tr("Loading hatch converter…")}</p>}><DxfHatchConverter /></Suspense></ProGate>} />
