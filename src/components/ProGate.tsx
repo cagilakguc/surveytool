@@ -11,8 +11,8 @@ import type { BillingInterval } from "../lib/billing"
 
 /**
  * Shows the tool to Pro (or trialling) accounts and an upgrade card to everyone else.
- * With `freeUntil` (an ISO date-time) the tool is open to everyone until that moment,
- * with a short banner saying so.
+ * With `freeUntil` (an ISO date-time) the tool is open to every signed-in account until
+ * that moment, with a short banner saying so; visitors are asked to create a free account.
  */
 export default function ProGate({ tool, children, freeUntil }: { tool: string; children: ReactNode; freeUntil?: string }) {
   const tr = useTranslation()
@@ -30,8 +30,10 @@ export default function ProGate({ tool, children, freeUntil }: { tool: string; c
     return () => window.clearTimeout(timer)
   }, [justPaid, user, profile?.plan, waited, refreshProfile])
 
-  if (isFreeWeek && profile?.plan !== "pro") return <><FreeBanner tool={tool} ends={freeEnds} />{children}</>
-  if (!billingEnabled || !configured) return <>{children}</>
+  if (!configured) return <>{children}</>
+  if (isFreeWeek && !loading && !user) return <FreeSignup tool={tool} ends={freeEnds} returnPath={location.pathname} />
+  if (isFreeWeek && user && profile?.plan !== "pro") return <><FreeBanner tool={tool} ends={freeEnds} />{children}</>
+  if (!billingEnabled) return <>{children}</>
   if (loading || (user && !profile)) return <p role="status" className="relative z-10 p-12 text-cyan-200">{tr("Checking your plan…")}</p>
   if (profile?.plan === "pro") return <>{children}</>
   if (justPaid && waited < 10) return <p role="status" className="relative z-10 p-12 text-cyan-200">{tr("Activating SurveyTool Pro…")}</p>
@@ -45,7 +47,30 @@ function FreeBanner({ tool, ends }: { tool: string; ends: Date }) {
   const date = ends.toLocaleDateString(language === "tr" ? "tr-TR" : "en-NZ", { day: "numeric", month: "long", year: "numeric", timeZone: "Pacific/Auckland" })
   return (
     <div className="relative z-20 border-b border-emerald-300/30 bg-emerald-400/10 px-6 py-2.5 text-center text-sm text-emerald-100">
-      <b>{tool}</b> · {tr("Free for everyone until")} {date} · {tr("No account or card needed.")}
+      <b>{tool}</b> · {tr("Free for signed-in accounts until")} {date} · {tr("No card needed.")}
+    </div>
+  )
+}
+
+/** Visitors during a free week: one step, create a free account (or sign in) and come straight back. */
+function FreeSignup({ tool, ends, returnPath }: { tool: string; ends: Date; returnPath: string }) {
+  const tr = useTranslation()
+  const language = useLanguage()
+  const date = ends.toLocaleDateString(language === "tr" ? "tr-TR" : "en-NZ", { day: "numeric", month: "long", year: "numeric", timeZone: "Pacific/Auckland" })
+  return (
+    <div className="relative z-10 min-h-screen">
+      <Navbar />
+      <section className="mx-auto max-w-3xl px-6 pb-20 pt-32">
+        <div className="rounded-3xl border border-emerald-300/30 bg-slate-900/80 p-8 sm:p-10">
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-400/10 px-4 py-1.5 text-sm text-emerald-200"><Zap size={14} /> {tr("Free week")}</span>
+          <h1 className="mt-5 text-3xl font-bold">{tool}: {tr("free for registered users until")} {date}</h1>
+          <p className="mt-3 leading-7 text-slate-300">{tr("Create a free account or sign in to use it. No card needed, and nothing is charged.")}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to={`/auth?mode=signup&next=${encodeURIComponent(returnPath)}`} className="rounded-full bg-emerald-400 px-6 py-3 font-semibold text-slate-950 hover:bg-emerald-300">{tr("Create free account")}</Link>
+            <Link to={`/auth?next=${encodeURIComponent(returnPath)}`} className="rounded-full border border-white/15 px-6 py-3 text-slate-200 hover:bg-white/5">{tr("Sign in")}</Link>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

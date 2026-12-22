@@ -32,7 +32,7 @@ const ContourTerrain = lazy(() => import("./pages/ContourTerrain"))
 const JobXmlToDxf = lazy(() => import("./pages/JobXmlToDxf"))
 const DbxToDxf = lazy(() => import("./pages/DbxToDxf"))
 const NetworkAdjustment = lazy(() => import("./pages/NetworkAdjustment"))
-/** Network Adjustment is open to everyone for one week after the robust-model update (to the end of 29 Dec 2026, NZ time). */
+/** Network Adjustment is open to every signed-in account for one week after the robust-model update (to the end of 29 Dec 2026, NZ time). */
 const NETWORK_ADJUSTMENT_FREE_UNTIL = "2026-12-29T23:59:59+13:00"
 const Levelling = lazy(() => import("./pages/Levelling"))
 const ObservationPlan = lazy(() => import("./pages/ObservationPlan"))
